@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   AlertCircle,
   CheckCircle2,
@@ -11,7 +11,9 @@ import {
   RefreshCw,
   Sparkles,
 } from "lucide-react";
+import WordModal from "../components/WordModal";
 import { usePrefs } from "../context/prefsContext";
+import { mergeCategories } from "../lib/categories";
 import { calculateStreak } from "../lib/streak";
 import { fetchAllWords, fetchDailyActivity } from "../lib/vocabApi";
 import styles from "./Home.module.css";
@@ -90,12 +92,13 @@ function HomeSkeleton() {
 }
 
 export default function Home() {
-  const navigate = useNavigate();
   const { prefs } = usePrefs();
   const [words, setWords] = useState([]);
   const [activityRows, setActivityRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const returnFocusRef = useRef(null);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -118,10 +121,21 @@ export default function Home() {
     loadDashboard();
   }, [loadDashboard]);
 
-  // T4 remplacera cette navigation par l'ouverture directe de WordModal.
-  const handleOpenAddWord = useCallback(() => {
-    navigate("/vocabulary?add=1");
-  }, [navigate]);
+  const categories = useMemo(() => mergeCategories(words), [words]);
+
+  const handleOpenAddWord = useCallback((event) => {
+    returnFocusRef.current = event?.currentTarget ?? null;
+    setAddModalOpen(true);
+  }, []);
+
+  const handleCloseAddWord = useCallback(() => {
+    setAddModalOpen(false);
+  }, []);
+
+  const handleWordSaved = useCallback((savedWord) => {
+    if (!savedWord) return;
+    setWords((prev) => [savedWord, ...prev]);
+  }, []);
 
   const stats = useMemo(() => {
     const nowMs = Date.now();
@@ -501,6 +515,15 @@ export default function Home() {
           />
         </button>
       </section>
+
+      <WordModal
+        open={addModalOpen}
+        word={null}
+        categories={categories}
+        onClose={handleCloseAddWord}
+        onSaved={handleWordSaved}
+        returnFocusRef={returnFocusRef}
+      />
     </div>
   );
 }

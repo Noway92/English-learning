@@ -1,0 +1,22 @@
+{
+  "name": "Vocab — Apprendre l'anglais",
+  "short_name": "Vocab",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0e1015",
+  "theme_color": "#0e1015",
+  "icons": [
+    {
+      "src": "/voc-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/voc.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

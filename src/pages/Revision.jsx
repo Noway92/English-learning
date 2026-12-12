@@ -68,7 +68,7 @@ const MODE_LABELS = {
 };
 
 const LISTENING_START_DELAY_MS = 450;
-const LISTENING_NEXT_DELAY_MS = 850;
+const LISTENING_NEXT_DELAY_MS = 650;
 
 function isWordDue(word, nowMs) {
   if (!word?.next_review_at) return true;

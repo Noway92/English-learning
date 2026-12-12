@@ -269,7 +269,7 @@ export default function PhrasalPractice({
       onProgressUpdated(current.item.id, nextRecord);
       upsertItemProgress(nextRecord).catch(() => {
         onProgressUpdated(current.item.id, previousRecord);
-        toast.showToast("Impossible d'enregistrer ta progression.", "error");
+        toast.error("Impossible d'enregistrer votre progression.");
       });
       recordActivity({ practice: 1 });
     },

@@ -127,7 +127,7 @@ export default function GrammarDrill({
   onProgressUpdated,
   onSessionChange,
 }) {
-  const { showToast } = useToast();
+  const toast = useToast();
   const [activeSession, setActiveSession] = useState(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedChoice, setSelectedChoice] = useState(null);
@@ -263,7 +263,7 @@ export default function GrammarDrill({
       onProgressUpdated(current.question.id, nextRecord);
       upsertItemProgress(nextRecord).catch(() => {
         onProgressUpdated(current.question.id, previousRecord);
-        showToast("Impossible d'enregistrer ta progression.", "error");
+        toast.error("Impossible d'enregistrer votre progression.");
       });
       recordActivity({ practice: 1 });
     },
@@ -273,7 +273,7 @@ export default function GrammarDrill({
       onProgressUpdated,
       progressMap,
       selectedChoice,
-      showToast,
+      toast,
     ]
   );
 

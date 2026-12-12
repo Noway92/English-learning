@@ -185,6 +185,22 @@
   box-shadow: none;
 }
 
+.listenHeroBtnPending {
+  animation: listenPulse 900ms var(--ease-out) infinite;
+}
+
+@keyframes listenPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 8px var(--accent-soft), var(--shadow-md);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 14px var(--accent-soft), var(--shadow-md);
+    transform: scale(1.03);
+  }
+}
+
 .listenLabel {
   font-size: var(--text-sm);
   font-weight: 600;

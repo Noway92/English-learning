@@ -51,6 +51,8 @@ export default function RevisionCard({
   allWords,
   audioAccent,
   audioRate,
+  isAudioPending = false,
+  onCancelPendingSpeech,
   onAudioAccentChange,
   onAudioRateChange,
   onRate,
@@ -102,17 +104,20 @@ export default function RevisionCard({
 
   const handleSpeakWord = (event) => {
     event?.stopPropagation();
+    onCancelPendingSpeech?.();
     speakEnglish(word.english, { accent: audioAccent, rate: audioRate });
   };
 
   const handleSpeakExample = (event) => {
     event?.stopPropagation();
     if (word.example_en) {
+      onCancelPendingSpeech?.();
       speakEnglish(word.example_en, { accent: audioAccent, rate: audioRate });
     }
   };
 
   const handleSelectRate = (nextRate) => {
+    onCancelPendingSpeech?.();
     onAudioRateChange(nextRate);
     if (speechSupported && word.english) {
       speakEnglish(word.english, { accent: audioAccent, rate: nextRate });
@@ -120,6 +125,7 @@ export default function RevisionCard({
   };
 
   const handleSelectAccent = (nextAccent) => {
+    onCancelPendingSpeech?.();
     onAudioAccentChange(nextAccent);
     if (speechSupported && word.english) {
       speakEnglish(word.english, { accent: nextAccent, rate: audioRate });
@@ -192,6 +198,7 @@ export default function RevisionCard({
             effectiveDirection === "en-to-fr");
         if (canSpeakNow) {
           event.preventDefault();
+          onCancelPendingSpeech?.();
           speakEnglish(word.english, { accent: audioAccent, rate: audioRate });
         }
         return;
@@ -231,6 +238,7 @@ export default function RevisionCard({
     effectiveDirection,
     effectiveMode,
     mode,
+    onCancelPendingSpeech,
     onRate,
     revealed,
     speechSupported,
@@ -296,7 +304,9 @@ export default function RevisionCard({
           <div className={styles.listeningBlock}>
             <button
               type="button"
-              className={styles.listenHeroBtn}
+              className={`${styles.listenHeroBtn} ${
+                isAudioPending ? styles.listenHeroBtnPending : ""
+              }`}
               onClick={handleSpeakWord}
               disabled={!speechSupported}
               aria-label="Écouter le mot en anglais"
@@ -305,9 +315,11 @@ export default function RevisionCard({
             </button>
 
             <span className={styles.listenLabel}>
-              {speechSupported
-                ? "Appuyez pour réécouter"
-                : "Audio indisponible"}
+              {!speechSupported
+                ? "Audio indisponible"
+                : isAudioPending
+                  ? "Prêt…"
+                  : "Appuyez pour réécouter"}
             </span>
 
             {!speechSupported && (

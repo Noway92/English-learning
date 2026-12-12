@@ -48,6 +48,10 @@ function WordModalContent({ word, categories, onClose, onSaved }) {
   const isEdit = Boolean(word?.id);
   const toast = useToast();
   const baseId = useId();
+  const rootRef = useRef(null);
+  const contextRef = useRef(null);
+  const contextScrollRafRef = useRef(null);
+  const focusScrollTimerRef = useRef(null);
   const englishInputRef = useRef(null);
   const frenchInputRef = useRef(null);
 
@@ -91,13 +95,55 @@ function WordModalContent({ word, categories, onClose, onSaved }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    englishInputRef.current?.focus();
+    if (window.matchMedia?.("(pointer: fine)")?.matches) {
+      englishInputRef.current?.focus();
+    }
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     return () => {
       document.body.style.overflow = prevOverflow;
+      if (contextScrollRafRef.current !== null) {
+        window.cancelAnimationFrame(contextScrollRafRef.current);
+        contextScrollRafRef.current = null;
+      }
+      if (focusScrollTimerRef.current !== null) {
+        window.clearTimeout(focusScrollTimerRef.current);
+        focusScrollTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const rootEl = rootRef.current;
+    const vv = window.visualViewport;
+    if (!rootEl || !vv) return;
+
+    const syncViewport = () => {
+      if (window.innerWidth < 768) {
+        rootEl.style.height = `${vv.height}px`;
+        rootEl.style.top = `${vv.offsetTop}px`;
+        rootEl.style.bottom = "auto";
+      } else {
+        rootEl.style.height = "";
+        rootEl.style.top = "";
+        rootEl.style.bottom = "";
+      }
+    };
+
+    syncViewport();
+    vv.addEventListener("resize", syncViewport);
+    vv.addEventListener("scroll", syncViewport);
+    window.addEventListener("resize", syncViewport);
+
+    return () => {
+      vv.removeEventListener("resize", syncViewport);
+      vv.removeEventListener("scroll", syncViewport);
+      window.removeEventListener("resize", syncViewport);
+      rootEl.style.height = "";
+      rootEl.style.top = "";
+      rootEl.style.bottom = "";
     };
   }, []);
 
@@ -124,6 +170,47 @@ function WordModalContent({ word, categories, onClose, onSaved }) {
     if (!saving) {
       onClose();
     }
+  };
+
+  const handleToggleContext = () => {
+    const nextOpen = !contextOpen;
+    setContextOpen(nextOpen);
+
+    if (contextScrollRafRef.current !== null) {
+      window.cancelAnimationFrame(contextScrollRafRef.current);
+      contextScrollRafRef.current = null;
+    }
+
+    if (nextOpen) {
+      contextScrollRafRef.current = window.requestAnimationFrame(() => {
+        contextScrollRafRef.current = null;
+        contextRef.current?.scrollIntoView?.({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      });
+    }
+  };
+
+  const handleBodyFocusCapture = (event) => {
+    if (window.innerWidth >= 768) return;
+    const target = event.target;
+    if (
+      !(target instanceof HTMLElement) ||
+      (target.tagName !== "INPUT" && target.tagName !== "TEXTAREA")
+    ) {
+      return;
+    }
+
+    if (focusScrollTimerRef.current !== null) {
+      window.clearTimeout(focusScrollTimerRef.current);
+    }
+    focusScrollTimerRef.current = window.setTimeout(() => {
+      focusScrollTimerRef.current = null;
+      if (target.isConnected && document.activeElement === target) {
+        target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      }
+    }, 150);
   };
 
   const handleSubmit = async (event) => {
@@ -191,7 +278,7 @@ function WordModalContent({ word, categories, onClose, onSaved }) {
   const contextPanelId = `${baseId}-context`;
 
   return (
-    <div className={styles.root} role="presentation">
+    <div ref={rootRef} className={styles.root} role="presentation">
       <div
         className={styles.backdrop}
         onClick={handleBackdropClick}
@@ -223,7 +310,7 @@ function WordModalContent({ word, categories, onClose, onSaved }) {
         </header>
 
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
-          <div className={styles.body}>
+          <div className={styles.body} onFocusCapture={handleBodyFocusCapture}>
             {error && (
               <div className={styles.errorBanner} role="alert">
                 <AlertCircle
@@ -345,13 +432,13 @@ function WordModalContent({ word, categories, onClose, onSaved }) {
               </div>
             </div>
 
-            <section className={styles.contextSection}>
+            <section ref={contextRef} className={styles.contextSection}>
               <button
                 type="button"
                 className={styles.contextToggle}
                 aria-expanded={contextOpen}
                 aria-controls={contextPanelId}
-                onClick={() => setContextOpen((prev) => !prev)}
+                onClick={handleToggleContext}
                 disabled={saving}
               >
                 <span className={styles.contextToggleLeft}>

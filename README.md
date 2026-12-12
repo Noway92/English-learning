@@ -7,7 +7,7 @@ Application mobile-first d'apprentissage de l'anglais (Vite 7 + React 19 + Supab
 - **Réviser (`/revision`)** : moteur de répétition espacée **SM-2** à 4 boutons (*À revoir / Difficile / Bien / Facile*, réinsertion intra-session sur *À revoir*) avec 3 modes en 1 tap :
   - **Classique** : flashcard ou saisie libre tolérante aux accents, variantes (`/`, `,`) et fautes de frappe mineures.
   - **QCM rapide** : 4 choix tactiles piochés dans le lexique complet.
-  - **Écoute** : synthèse vocale anglaise (`en-US` / `en-GB`, vitesse `1×` / `0.75×`, déclenchement synchrone iOS-safe).
+  - **Écoute** : synthèse vocale anglaise (`en-US` / `en-GB`, vitesse `1×` / `0.75×`, déverrouillage synchrone iOS-safe suivi d'une lecture différée après affichage de la carte).
   - Portée *À réviser* (`next_review_at <= now()`) ou *Maîtrisés* (`/revision?scope=perfect`, `/perfect` redirige automatiquement).
 - **Pratiquer (`/practice`)** : 2 modules curatés **B1–C1** (100 % autonomes, sans API externe) :
   - **Phrasal verbs & Idioms** (50 entrées en contexte) : exploration, audio, quiz rapide et ajout en 1 tap au lexique personnel sans doublons.
@@ -37,7 +37,7 @@ Migration SQL 100 % additive et idempotente (colonnes d'exemples/notes et SM-2 s
 
 ## Commandes
 - `npm run dev` — serveur de développement Vite (`http://localhost:5173`)
-- `npm test` — tests unitaires Vitest (moteur SM-2, correction tolérante, streak, QCM, catégories, intégrité des packs B1–C1)
+- `npm test` — tests unitaires Vitest (moteur SM-2, correction tolérante, streak, QCM, catégories, synthèse vocale `speech`, intégrité des packs B1–C1)
 - `npm run lint` — ESLint
 - `npm run build` — build de production (`dist/`)
 - `npm run preview` — prévisualisation locale du build (`http://localhost:4173`)

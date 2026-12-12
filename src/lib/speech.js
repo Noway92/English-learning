@@ -107,6 +107,23 @@ export function speakEnglish(text, { accent = "en-US", rate = 1 } = {}) {
   return true;
 }
 
+export function unlockSpeech() {
+  if (!isSpeechSupported()) {
+    return false;
+  }
+
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new window.SpeechSynthesisUtterance(" ");
+    utterance.volume = 0;
+    utterance.rate = 10;
+    window.speechSynthesis.speak(utterance);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function stopSpeech() {
   if (isSpeechSupported()) {
     window.speechSynthesis.cancel();

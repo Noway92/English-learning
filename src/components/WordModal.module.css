@@ -5,6 +5,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  padding-top: max(12px, var(--safe-top));
 }
 
 .backdrop {
@@ -23,7 +24,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  max-height: 92dvh;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   background-color: var(--bg-surface);
@@ -104,10 +105,15 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.body > * {
+  flex-shrink: 0;
 }
 
 .errorBanner {
@@ -301,13 +307,14 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background-color: var(--bg-app);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .contextToggle {
   width: 100%;
   min-height: var(--touch-target);
   padding: 0 var(--space-4);
+  border-radius: calc(var(--radius-md) - 1px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -318,6 +325,10 @@
   transition:
     background-color var(--transition-fast),
     color var(--transition-fast);
+}
+
+.contextToggle[aria-expanded='true'] {
+  border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
 }
 
 .contextToggleLeft {
@@ -352,6 +363,7 @@
 
 .contextFields {
   padding: var(--space-1) var(--space-4) var(--space-4);
+  border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

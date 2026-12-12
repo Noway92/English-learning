@@ -28,6 +28,7 @@ import {
   isSpeechSupported,
   speakEnglish,
   stopSpeech,
+  unlockSpeech,
 } from "../lib/speech";
 import { calculateNextReview, RATINGS } from "../lib/srs";
 import { fetchAllWords, recordActivity, updateWord } from "../lib/vocabApi";
@@ -65,6 +66,9 @@ const MODE_LABELS = {
   qcm: "QCM rapide",
   listening: "Écoute",
 };
+
+const LISTENING_START_DELAY_MS = 450;
+const LISTENING_NEXT_DELAY_MS = 850;
 
 function isWordDue(word, nowMs) {
   if (!word?.next_review_at) return true;
@@ -158,9 +162,37 @@ export default function Revision() {
     againCount: 0,
   });
 
+  const [isAudioPending, setIsAudioPending] = useState(false);
+
   const seqRef = useRef(0);
   const ratedUidRef = useRef(null);
   const inFlightByWordRef = useRef(new Map());
+  const listenTimerRef = useRef(null);
+
+  const cancelPendingSpeech = useCallback(() => {
+    if (listenTimerRef.current !== null) {
+      window.clearTimeout(listenTimerRef.current);
+      listenTimerRef.current = null;
+    }
+    setIsAudioPending(false);
+  }, []);
+
+  const scheduleListeningSpeech = useCallback(
+    (text, delayMs, { accent, rate }) => {
+      cancelPendingSpeech();
+      if (!isSpeechSupported() || typeof text !== "string" || !text.trim()) {
+        return;
+      }
+
+      setIsAudioPending(true);
+      listenTimerRef.current = window.setTimeout(() => {
+        listenTimerRef.current = null;
+        setIsAudioPending(false);
+        speakEnglish(text, { accent, rate });
+      }, delayMs);
+    },
+    [cancelPendingSpeech]
+  );
 
   const loadWords = useCallback(async () => {
     setLoading(true);
@@ -182,6 +214,10 @@ export default function Revision() {
 
   useEffect(() => {
     return () => {
+      if (listenTimerRef.current !== null) {
+        window.clearTimeout(listenTimerRef.current);
+        listenTimerRef.current = null;
+      }
       stopSpeech();
     };
   }, []);
@@ -290,12 +326,19 @@ export default function Revision() {
       };
     });
 
-    // Critical iOS Safari unlock: speak synchronously inside onClick before state updates
+    // Unlock speech synchronously inside onClick for iOS Safari, then speak once the card is rendered
     if (mode === "listening" && nextQueue[0]?.word?.english) {
-      speakEnglish(nextQueue[0].word.english, {
-        accent: prefs.accent,
-        rate: prefs.speechRate,
-      });
+      unlockSpeech();
+      scheduleListeningSpeech(
+        nextQueue[0].word.english,
+        LISTENING_START_DELAY_MS,
+        {
+          accent: prefs.accent,
+          rate: prefs.speechRate,
+        }
+      );
+    } else {
+      cancelPendingSpeech();
     }
 
     ratedUidRef.current = null;
@@ -314,16 +357,18 @@ export default function Revision() {
   };
 
   const handleExitSession = useCallback(() => {
+    cancelPendingSpeech();
     stopSpeech();
     setNowMs(Date.now());
     setPhase("setup");
-  }, []);
+  }, [cancelPendingSpeech]);
 
   const handleNewSession = useCallback(() => {
+    cancelPendingSpeech();
     stopSpeech();
     setNowMs(Date.now());
     setPhase("setup");
-  }, []);
+  }, [cancelPendingSpeech]);
 
   const handleRate = useCallback(
     (rating) => {
@@ -360,18 +405,25 @@ export default function Revision() {
         nextQueue.splice(insertIndex, 0, retryItem);
       }
 
-      // Critical iOS Safari rule: trigger next audio synchronously inside click handler before any await
+      // Unlock speech synchronously inside click handler, then let the next card paint before speaking
       const nextItem = nextQueue[0];
       if (mode === "listening") {
         if (nextItem?.word?.english) {
-          speakEnglish(nextItem.word.english, {
-            accent: prefs.accent,
-            rate: prefs.speechRate,
-          });
+          unlockSpeech();
+          scheduleListeningSpeech(
+            nextItem.word.english,
+            LISTENING_NEXT_DELAY_MS,
+            {
+              accent: prefs.accent,
+              rate: prefs.speechRate,
+            }
+          );
         } else {
+          cancelPendingSpeech();
           stopSpeech();
         }
       } else {
+        cancelPendingSpeech();
         stopSpeech();
       }
 
@@ -425,7 +477,16 @@ export default function Revision() {
 
       recordActivity({ reviews: 1 });
     },
-    [queue, mode, directionPref, prefs.accent, prefs.speechRate, toast]
+    [
+      queue,
+      mode,
+      directionPref,
+      prefs.accent,
+      prefs.speechRate,
+      toast,
+      cancelPendingSpeech,
+      scheduleListeningSpeech,
+    ]
   );
 
   const handleAudioAccentChange = useCallback(
@@ -586,6 +647,8 @@ export default function Revision() {
           allWords={allWords}
           audioAccent={prefs.accent}
           audioRate={prefs.speechRate}
+          isAudioPending={isAudioPending}
+          onCancelPendingSpeech={cancelPendingSpeech}
           onAudioAccentChange={handleAudioAccentChange}
           onAudioRateChange={handleAudioRateChange}
           onRate={handleRate}

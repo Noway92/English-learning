@@ -127,8 +127,8 @@ export default function PhrasalPractice({
   const [showSummary, setShowSummary] = useState(false);
 
   useEffect(() => {
-    onSessionChange(mode === "quiz");
-  }, [mode, onSessionChange]);
+    onSessionChange(mode === "quiz" && !showSummary);
+  }, [mode, showSummary, onSessionChange]);
 
   useEffect(() => {
     return () => {
@@ -251,10 +251,10 @@ export default function PhrasalPractice({
       setSelectedChoice(choiceIndex);
       setResults((prev) => [...prev, { item: current.item, isCorrect }]);
 
-      const prevRecord = progressMap.get(current.item.id);
-      const nextAttempts = (prevRecord?.attempts ?? 0) + 1;
+      const previousRecord = progressMap.get(current.item.id);
+      const nextAttempts = (previousRecord?.attempts ?? 0) + 1;
       const nextCorrect =
-        (prevRecord?.correct_count ?? 0) + (isCorrect ? 1 : 0);
+        (previousRecord?.correct_count ?? 0) + (isCorrect ? 1 : 0);
       const status = isCorrect && nextCorrect >= 2 ? "mastered" : "learning";
 
       const nextRecord = {
@@ -267,10 +267,20 @@ export default function PhrasalPractice({
       };
 
       onProgressUpdated(current.item.id, nextRecord);
-      upsertItemProgress(nextRecord).catch(() => {});
+      upsertItemProgress(nextRecord).catch(() => {
+        onProgressUpdated(current.item.id, previousRecord);
+        toast.showToast("Impossible d'enregistrer ta progression.", "error");
+      });
       recordActivity({ practice: 1 });
     },
-    [onProgressUpdated, progressMap, quizIndex, quizQuestions, selectedChoice]
+    [
+      onProgressUpdated,
+      progressMap,
+      quizIndex,
+      quizQuestions,
+      selectedChoice,
+      toast,
+    ]
   );
 
   const handleNextQuestion = useCallback(() => {
@@ -669,7 +679,8 @@ export default function PhrasalPractice({
             aria-hidden="true"
           />
           <input
-            type="search"
+            type="text"
+            inputMode="search"
             className={styles.searchInput}
             placeholder="Rechercher une expression ou un sens…"
             value={search}

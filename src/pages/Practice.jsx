@@ -104,7 +104,11 @@ export default function Practice() {
   const handlePhrasalProgressUpdated = useCallback((itemId, record) => {
     setPhrasalProgress((prev) => {
       const next = new Map(prev);
-      next.set(itemId, record);
+      if (record) {
+        next.set(itemId, record);
+      } else {
+        next.delete(itemId);
+      }
       return next;
     });
   }, []);
@@ -112,7 +116,11 @@ export default function Practice() {
   const handleGrammarProgressUpdated = useCallback((itemId, record) => {
     setGrammarProgress((prev) => {
       const next = new Map(prev);
-      next.set(itemId, record);
+      if (record) {
+        next.set(itemId, record);
+      } else {
+        next.delete(itemId);
+      }
       return next;
     });
   }, []);

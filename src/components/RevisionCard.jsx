@@ -56,6 +56,8 @@ export default function RevisionCard({
   onRate,
 }) {
   const { word, direction, isRetry } = item;
+  const [wordsSnapshot] = useState(() => allWords);
+  const [wordSnapshot] = useState(() => word);
   const [revealed, setRevealed] = useState(false);
   const [userInput, setUserInput] = useState("");
   const [typingResult, setTypingResult] = useState(null);
@@ -77,8 +79,8 @@ export default function RevisionCard({
 
   const qcmOptions = useMemo(() => {
     if (!wantsQcm) return null;
-    return buildQcmOptions(word, allWords, effectiveDirection);
-  }, [wantsQcm, word, allWords, effectiveDirection]);
+    return buildQcmOptions(wordSnapshot, wordsSnapshot, effectiveDirection);
+  }, [wantsQcm, wordSnapshot, wordsSnapshot, effectiveDirection]);
 
   const effectiveMode = useMemo(() => {
     if (mode === "listening") return "listening";
@@ -162,6 +164,9 @@ export default function RevisionCard({
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
+        return;
+      }
 
       const target = event.target;
       const isEditable =

@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { GRAMMAR_DRILLS, GRAMMAR_TOPICS } from "../data/grammarDrills";
+import { useToast } from "../context/toastContext";
 import { recordActivity, upsertItemProgress } from "../lib/vocabApi";
 import styles from "./GrammarDrill.module.css";
 
@@ -126,13 +127,14 @@ export default function GrammarDrill({
   onProgressUpdated,
   onSessionChange,
 }) {
+  const { showToast } = useToast();
   const [activeSession, setActiveSession] = useState(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedChoice, setSelectedChoice] = useState(null);
   const [results, setResults] = useState([]);
   const [showSummary, setShowSummary] = useState(false);
 
-  const isDrillActive = activeSession !== null;
+  const isDrillActive = activeSession !== null && !showSummary;
 
   useEffect(() => {
     onSessionChange(isDrillActive);
@@ -243,10 +245,10 @@ export default function GrammarDrill({
         },
       ]);
 
-      const prevRecord = progressMap.get(current.question.id);
-      const nextAttempts = (prevRecord?.attempts ?? 0) + 1;
+      const previousRecord = progressMap.get(current.question.id);
+      const nextAttempts = (previousRecord?.attempts ?? 0) + 1;
       const nextCorrect =
-        (prevRecord?.correct_count ?? 0) + (isCorrect ? 1 : 0);
+        (previousRecord?.correct_count ?? 0) + (isCorrect ? 1 : 0);
       const status = isCorrect && nextCorrect >= 2 ? "mastered" : "learning";
 
       const nextRecord = {
@@ -259,10 +261,20 @@ export default function GrammarDrill({
       };
 
       onProgressUpdated(current.question.id, nextRecord);
-      upsertItemProgress(nextRecord).catch(() => {});
+      upsertItemProgress(nextRecord).catch(() => {
+        onProgressUpdated(current.question.id, previousRecord);
+        showToast("Impossible d'enregistrer ta progression.", "error");
+      });
       recordActivity({ practice: 1 });
     },
-    [activeSession, currentIndex, onProgressUpdated, progressMap, selectedChoice]
+    [
+      activeSession,
+      currentIndex,
+      onProgressUpdated,
+      progressMap,
+      selectedChoice,
+      showToast,
+    ]
   );
 
   const handleNext = useCallback(() => {

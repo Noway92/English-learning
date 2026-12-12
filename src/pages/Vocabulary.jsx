@@ -16,7 +16,7 @@ import WordModal from "../components/WordModal";
 import { usePrefs } from "../context/prefsContext";
 import { useToast } from "../context/toastContext";
 import { mergeCategories } from "../lib/categories";
-import { initVoices, isSpeechSupported, speakEnglish } from "../lib/speech";
+import { isSpeechSupported, speakEnglish } from "../lib/speech";
 import { deleteWord, fetchAllWords } from "../lib/vocabApi";
 import styles from "./Vocabulary.module.css";
 
@@ -217,10 +217,6 @@ export default function Vocabulary() {
   useEffect(() => {
     loadWords();
   }, [loadWords]);
-
-  useEffect(() => {
-    return initVoices();
-  }, []);
 
   useEffect(() => {
     if (searchParams.get("add") === "1") {

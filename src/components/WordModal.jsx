@@ -158,6 +158,12 @@ function WordModalContent({ word, categories, onClose, onSaved }) {
       notes: notes.trim() || null,
     };
 
+    if (isEdit && understanding === "bad" && word.understanding !== "bad") {
+      payload.next_review_at = new Date().toISOString();
+      payload.srs_reps = 0;
+      payload.srs_interval = 0;
+    }
+
     try {
       const savedWord = isEdit
         ? await updateWord(word.id, payload)

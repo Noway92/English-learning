@@ -125,6 +125,37 @@ describe("srs", () => {
     expect(nextPerfect.understanding).toBe("perfect");
   });
 
+  it("derives legacy fallback baseline for unmigrated zero SRS rows", () => {
+    const unmigratedGood = {
+      srs_reps: 0,
+      srs_interval: 0,
+      srs_ease: 2.5,
+      last_reviewed_at: null,
+      understanding: "good",
+    };
+
+    const next = calculateNextReview(unmigratedGood, RATINGS.GOOD, fixedNow);
+    // Unmigrated good -> legacy reps=2, interval=7, ease=2.5 -> round(7 * 2.5) = 18
+    expect(next.srs_reps).toBe(3);
+    expect(next.srs_interval).toBe(18);
+    expect(next.understanding).toBe("good");
+    expect(next.last_reviewed_at).toBe(fixedNow.toISOString());
+
+    const unmigratedNoInterval = {
+      srs_reps: 0,
+      last_reviewed_at: null,
+      understanding: "good",
+    };
+    const nextNoInterval = calculateNextReview(
+      unmigratedNoInterval,
+      RATINGS.GOOD,
+      fixedNow
+    );
+    expect(nextNoInterval.srs_reps).toBe(3);
+    expect(nextNoInterval.srs_interval).toBe(18);
+    expect(nextNoInterval.understanding).toBe("good");
+  });
+
   it("throws on invalid rating", () => {
     expect(() => calculateNextReview({}, "invalid", fixedNow)).toThrow(RangeError);
   });

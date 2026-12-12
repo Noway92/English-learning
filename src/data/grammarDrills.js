@@ -351,7 +351,7 @@ export const GRAMMAR_DRILLS = [
     id: "gr-ff-07",
     topic: "false_friends",
     level: "C1",
-    prompt: "She was very ___ when she heard I had lost my flight connection.",
+    prompt: "She was very ___ when she heard I had missed my flight connection.",
     choices: ["sympathetic", "sensible", "comprehensive", "convenient"],
     answerIndex: 0,
     explanation_fr:

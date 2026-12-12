@@ -25,7 +25,6 @@ import { useToast } from "../context/toastContext";
 import { normalizeAnswer } from "../lib/answerCheck";
 import { mergeCategories } from "../lib/categories";
 import {
-  initVoices,
   isSpeechSupported,
   speakEnglish,
   stopSpeech,
@@ -161,6 +160,7 @@ export default function Revision() {
 
   const seqRef = useRef(0);
   const ratedUidRef = useRef(null);
+  const inFlightByWordRef = useRef(new Map());
 
   const loadWords = useCallback(async () => {
     setLoading(true);
@@ -181,22 +181,16 @@ export default function Revision() {
   }, [loadWords]);
 
   useEffect(() => {
-    const cleanupVoices = initVoices();
     return () => {
-      cleanupVoices();
       stopSpeech();
     };
   }, []);
 
-  // Sync ?scope=perfect query param when navigating in setup phase
+  // Sync ?scope= query param when navigating outside an active session
   const scopeParam = searchParams.get("scope");
   useEffect(() => {
-    if (phase === "setup") {
-      if (scopeParam === "perfect") {
-        setScope("perfect");
-      } else if (scopeParam === "due") {
-        setScope("due");
-      }
+    if (phase !== "session") {
+      setScope(scopeParam === "perfect" ? "perfect" : "due");
     }
   }, [scopeParam, phase]);
 
@@ -339,6 +333,7 @@ export default function Revision() {
       ratedUidRef.current = currentItem.uid;
 
       const word = currentItem.word;
+      const previousWord = word;
       const reviewResult = calculateNextReview(word, rating, new Date());
       const patch = {
         srs_interval: reviewResult.srs_interval,
@@ -399,18 +394,34 @@ export default function Revision() {
         setPhase("summary");
       }
 
-      // Persist asynchronously without blocking the next card
-      updateWord(word.id, patch)
+      // Persist asynchronously without blocking the next card, serialized per word.id
+      const inFlightMap = inFlightByWordRef.current;
+      const previousTask = inFlightMap.get(word.id) ?? Promise.resolve();
+      let task;
+      task = previousTask
+        .catch(() => {})
+        .then(() => updateWord(word.id, patch))
         .then((saved) => {
-          if (saved) {
+          if (saved && inFlightMap.get(word.id) === task) {
             setAllWords((prev) =>
               prev.map((w) => (w.id === saved.id ? saved : w))
             );
           }
         })
         .catch(() => {
+          if (inFlightMap.get(word.id) === task) {
+            setAllWords((prev) =>
+              prev.map((w) => (w.id === word.id ? previousWord : w))
+            );
+          }
           toast.error("Impossible d'enregistrer la révision.");
+        })
+        .finally(() => {
+          if (inFlightMap.get(word.id) === task) {
+            inFlightMap.delete(word.id);
+          }
         });
+      inFlightMap.set(word.id, task);
 
       recordActivity({ reviews: 1 });
     },

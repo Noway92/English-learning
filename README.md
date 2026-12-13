@@ -16,17 +16,47 @@ Application mobile-first d'apprentissage de l'anglais (Vite 7 + React 19 + Supab
 - **PWA & mobile** : `public/manifest.webmanifest` + icônes `180`/`192`/`512` (sans Service Worker offline), barre d'onglets en bas masquée pendant les sessions actives, préférences locales (`localStorage`, clé `vocab_prefs_v1`).
 
 ## Connexion & sécurité
-Google via Supabase Auth, sur le **même projet Supabase que manga-reader** (mêmes comptes).
-Toutes les tables de `vocab-app` (`vocabulary`, `vocab_daily_activity`, `vocab_item_progress`) ont une colonne `user_id` et une RLS `auth.uid() = user_id` (`for all to authenticated using (...) with check (...)`) ; la fonction RPC `vocab_record_activity` s'exécute en `security invoker`.
+Production : `https://english-learning.leyhuelic.fr`.
+L'authentification passe par Google via **Supabase Auth**, sur le **même projet Supabase que `manga-reader`** (mêmes comptes `auth.users`).
+Toutes les tables de `vocab-app` (`vocabulary`, `vocab_daily_activity`, `vocab_item_progress`) ont une colonne `user_id` (`default auth.uid()`) et une RLS `auth.uid() = user_id` (`for all to authenticated using (...) with check (...)`) ; la fonction RPC `vocab_record_activity` s'exécute en `security invoker` (réservée au rôle `authenticated`).
+
+### Liaison Google Cloud Console (GCP) ↔ Supabase Auth
+Le flux OAuth Google fonctionne en 3 maillons (`src/pages/Login.jsx` appelle `supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } })`) :
+
+```
+vocab-app (https://english-learning.leyhuelic.fr)
+  → Supabase Auth (projet partagé avec manga-reader)
+    → Google OAuth (projet GCP)
+      → callback Supabase : https://<project-ref>.supabase.co/auth/v1/callback
+        → retour sur window.location.origin (session récupérée automatiquement côté SPA)
+```
+
+Configuration des URLs de liaison :
+- **Google Cloud Console (GCP)** → *APIs & Services → Credentials* (OAuth client ID de type *Web application*) :
+  - *Authorized redirect URI* : `https://<project-ref>.supabase.co/auth/v1/callback`.
+  - Le *Client ID* et le *Client Secret* Google sont renseignés dans **Supabase** → *Authentication → Providers → Google* (jamais dans le code ni dans `.env`).
+- **Supabase** → *Authentication → URL Configuration → Redirect URLs* :
+  - Autoriser les origines de retour de `vocab-app` : `https://english-learning.leyhuelic.fr`, `https://english-learning.leyhuelic.fr/**`, `http://localhost:5173/**` et les previews Vercel (`https://*-<team>.vercel.app/**`).
+
+### Ajouter ou retirer un utilisateur autorisé (les 2 verrous)
+Pour autoriser un nouveau compte Google (ou révoquer un accès), **2 verrous** entrent en jeu :
+
+1. **Verrou 1 — Google Cloud Console (GCP)**
+   - Aller dans **Google Auth Platform / OAuth consent screen → Audience → Test users** et ajouter (ou retirer) l'adresse Google.
+   - Indispensable tant que l'application GCP est en mode **Testing** (Google refuse sinon la connexion avant le retour vers Supabase). Pour ouvrir sans gérer cette liste dans GCP, il faudrait passer l'application en **In production**.
+   - **Attention** : la liste *Test users* est partagée à l'échelle du projet GCP (commun avec `manga-reader` et `fiches-revisions`) ; toute modification impacte les trois sites.
+2. **Verrou 2 — Application / Vercel (`VITE_EMAILS_AUTORISES`) & isolation Supabase**
+   - Dans **Vercel** → *Settings → Environment Variables* (et `.env` en local), ajouter ou retirer l'adresse dans `VITE_EMAILS_AUTORISES` (adresses séparées par des virgules, insensible à la casse ; liste vide = aucun compte autorisé).
+   - **Redéploiement obligatoire sur Vercel** : `VITE_EMAILS_AUTORISES` étant une variable `VITE_*` injectée au build Vite (`src/App.jsx`), une modification dans Vercel ne prend effet qu'après un nouveau déploiement.
+   - **Comportement** : la vérification est faite dans le navigateur (`src/App.jsx`) — un compte absent de `VITE_EMAILS_AUTORISES` reçoit « Ce compte Google n'est pas autorisé. » et est immédiatement déconnecté (`supabase.auth.signOut()`).
+   - **Côté Supabase** : il n'existe **aucune table d'allowlist ni filtre par e-mail dans les policies SQL**. La protection réelle des données repose sur la RLS `auth.uid() = user_id` : chaque compte connecté ne voit et ne modifie que ses propres données.
+   - *(Optionnel lors d'un retrait)* Supprimer aussi le compte dans **Supabase → Authentication → Users** — attention, le projet Supabase est partagé avec `manga-reader` et les clés étrangères `on delete cascade` suppriment les données `vocab-app` de cet utilisateur.
 
 ## Mise en place initiale
-1. Importer la table `vocabulary` dans le projet Supabase de manga-reader (ne pas importer `tableuser`, abandonnée).
-2. Se connecter une première fois à vocab-app avec Google, puis coller `supabase/migration-auth.sql` dans le SQL Editor.
-3. Supabase → Authentication → URL Configuration → Redirect URLs : ajouter l'URL de vocab-app (prod, `http://localhost:5173/**`, previews Vercel).
-4. `.env` (et Vercel) : `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` du projet partagé, et `VITE_EMAILS_AUTORISES`
-   (adresses Gmail autorisées, séparées par des virgules, comme `EMAILS_AUTORISES` de manga-reader).
-   Liste vide = personne ne peut entrer. Le contrôle se fait dans le navigateur (compte refusé = déconnexion immédiate) ;
-   la protection réelle des données reste la RLS par `user_id`.
+1. Importer la table `vocabulary` dans le projet Supabase de `manga-reader` (ne pas importer `tableuser`, abandonnée).
+2. Se connecter une première fois à `vocab-app` avec Google, puis coller `supabase/migration-auth.sql` dans le SQL Editor.
+3. Vérifier la liaison GCP ↔ Supabase décrite ci-dessus (*Authorized redirect URI* dans GCP + *Redirect URLs* dans Supabase avec `https://english-learning.leyhuelic.fr/**`, `http://localhost:5173/**` et les previews Vercel).
+4. `.env` (et Vercel) : renseigner `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (projet partagé) et `VITE_EMAILS_AUTORISES` (comme `EMAILS_AUTORISES` de `manga-reader`).
 
 ## Migration v2 (`supabase/migration-v2.sql`)
 Migration SQL 100 % additive et idempotente (colonnes d'exemples/notes et SM-2 sur `vocabulary`, tables préfixées `vocab_daily_activity` et `vocab_item_progress` avec RLS, RPC `vocab_record_activity`). À appliquer **manuellement** dans Supabase → SQL Editor **avant** la bascule en production de la v2 (la v1 reste compatible) :

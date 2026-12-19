@@ -10,6 +10,7 @@ import { PrefsProvider } from "./context/PrefsProvider";
 import { ToastProvider } from "./context/ToastProvider";
 import { supabase } from "./lib/supabaseClient";
 import Home from "./pages/Home";
+import Guide from "./pages/Guide";
 import Login from "./pages/Login";
 import Practice from "./pages/Practice";
 import Revision from "./pages/Revision";
@@ -90,6 +91,7 @@ function AppRoutes() {
           <Route path="/revision" element={<Revision />} />
           <Route path="/practice" element={<Practice />} />
           <Route path="/vocabulary" element={<Vocabulary />} />
+          <Route path="/guide" element={<Guide />} />
           <Route
             path="/perfect"
             element={<Navigate to="/revision?scope=perfect" replace />}

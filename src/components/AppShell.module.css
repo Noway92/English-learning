@@ -87,6 +87,36 @@
   font-weight: 500;
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.helpLink {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.helpLink:active {
+  transform: scale(0.95);
+}
+
+.helpLinkActive {
+  color: var(--accent-hover);
+}
+
 .main {
   flex: 1;
   width: 100%;
@@ -182,7 +212,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .settingsButton:hover {
+  .settingsButton:hover,
+  .helpLink:hover {
     background-color: var(--bg-surface-elevated);
     color: var(--text-primary);
   }
@@ -247,6 +278,16 @@
     padding: 0 12px;
     border: 1px solid var(--border-subtle);
     background-color: var(--bg-surface);
+  }
+
+  .helpLink {
+    padding: 0 12px;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface);
+  }
+
+  .headerActions {
+    gap: var(--space-2);
   }
 
   .settingsLabel {

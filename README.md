@@ -4,29 +4,69 @@ Application mobile-first d'apprentissage de l'anglais (Vite 7 + React 19 + Supab
 
 ## Fonctionnalités (v2)
 - **Accueil (`/`)** : tableau de bord du jour (mots dus, série/streak en date locale, objectif quotidien réglable, répartition de maîtrise, ajout rapide).
-- **Réviser (`/revision`)** : moteur de répétition espacée **SM-2** à 4 boutons (*À revoir / Difficile / Bien / Facile*, réinsertion intra-session sur *À revoir*) avec 3 modes en 1 tap :
+- **Réviser (`/revision`)** : moteur de répétition espacée **SM-2** à 4 boutons (*À revoir / Difficile / Bien / Facile*, réinsertion intra-session sur *À revoir*) avec 4 modes en 1 tap :
   - **Classique** : flashcard ou saisie libre tolérante aux accents, variantes (`/`, `,`) et fautes de frappe mineures.
   - **QCM rapide** : 4 choix tactiles piochés dans le lexique complet.
   - **Écoute** : synthèse vocale anglaise (`en-US` / `en-GB`, vitesse `1×` / `0.75×`, déverrouillage synchrone iOS-safe suivi d'une lecture différée après affichage de la carte).
+  - **En contexte** (`src/lib/cloze.js`) : phrase à trous construite depuis `example_en` (le mot, même conjugué, est masqué), indice en français, 4 choix issus du lexique (même nature grammaticale, autres catégories d'abord). Les mots dont l'exemple ne contient pas le mot sont exclus (compteur affiché sous les modes).
   - Portée *À réviser* (`next_review_at <= now()`) ou *Maîtrisés* (`/revision?scope=perfect`, `/perfect` redirige automatiquement).
-- **Pratiquer (`/practice`)** : 2 modules curatés **B1–C1** (100 % autonomes, sans API externe) :
-  - **Phrasal verbs & Idioms** (50 entrées en contexte) : exploration, audio, quiz rapide et ajout en 1 tap au lexique personnel sans doublons.
-  - **Mini-drills de grammaire** (48 questions sur 6 thèmes pièges francophones) : séries courtes avec explication immédiate et suivi de maîtrise.
-- **Lexique (`/vocabulary`)** : cartes mobiles empilées / liste desktop, recherche instantanée, filtres par maîtrise et catégorie (préservant les catégories existantes), ajout/édition avec phrases d'exemple et notes (`WordModal`), suppression confirmée.
+- **Pratiquer (`/practice`)** : 3 ateliers (100 % autonomes, sans API externe) :
+  - **Phrasal verbs & Idioms** (50 entrées en contexte B1–C1) : exploration, audio, quiz rapide et ajout en 1 tap au lexique personnel sans doublons.
+  - **Mini-drills de grammaire** (48 questions B1–C1 sur 6 thèmes pièges francophones) : séries courtes avec explication immédiate et suivi de maîtrise.
+  - **TOEIC** (`ToeicExam`) : examens blancs Reading construits sur le cheat sheet `docs/TOEIC/` : examen complet (30 questions), Part 5 (40 phrases en banque), Part 6 (3 textes à 4 blancs) et Part 7 (3 documents à 3 questions). Chrono optionnel, pas de correction pendant l'examen, bilan par partie, erreurs expliquées en français, ajout au lexique en 1 tap. Le meilleur score par format est gardé en `localStorage` (`vocab_toeic_v1`, par appareil) : aucune table dédiée.
+- **Lexique (`/vocabulary`)** : cartes mobiles empilées / liste desktop, recherche instantanée, filtres par maîtrise et catégorie (préservant les catégories existantes), ajout/édition avec phrases d'exemple et notes (`WordModal`), suppression confirmée. Carte **Pack TOEIC** : importe en un clic les mots absents du lexique parmi les 108 du cheat sheet (`src/data/toeicPack.js`, avec exemple et note ; insertion RLS dans le compte connecté, masquable).
+- **Mode d'emploi (`/guide`)** : page hors barre d'onglets (icône `?` de l'en-tête) expliquant le rôle de chaque onglet, le parcours conseillé, ce qui est propre au compte ou commun, avec captures dans `public/guide/` (voir ci-dessous).
 - **PWA & mobile** : `public/manifest.webmanifest` + icônes `180`/`192`/`512` (sans Service Worker offline), barre d'onglets en bas masquée pendant les sessions actives, préférences locales (`localStorage`, clé `vocab_prefs_v1`).
 
+### Données par compte ou communes
+- **Par compte (RLS `user_id`)** : lexique, planning SM-2, activité quotidienne, progression Phrasal / Grammaire.
+- **Communes (dans le code)** : questions Phrasal, Grammaire, TOEIC et catalogue du pack TOEIC.
+
+### Régénérer les captures du mode d'emploi
+Les captures (`public/guide/*.png`, 390×844) sont prises avec Playwright sur des **données fictives** : lancer `npm run dev` avec `VITE_SUPABASE_URL=https://demo.supabase.co`, une clé et un e-mail factices dans `VITE_EMAILS_AUTORISES`, injecter dans `localStorage` une session `sb-demo-auth-token` valide 30 jours et intercepter `https://demo.supabase.co/**` (`page.route`) pour répondre aux tables `vocabulary`, `vocab_daily_activity` et `vocab_item_progress`. Aucun compte ni secret réel n'est utilisé.
+
 ## Connexion & sécurité
-Google via Supabase Auth, sur le **même projet Supabase que manga-reader** (mêmes comptes).
-Toutes les tables de `vocab-app` (`vocabulary`, `vocab_daily_activity`, `vocab_item_progress`) ont une colonne `user_id` et une RLS `auth.uid() = user_id` (`for all to authenticated using (...) with check (...)`) ; la fonction RPC `vocab_record_activity` s'exécute en `security invoker`.
+Production : `https://english-learning.leyhuelic.fr`.
+L'authentification passe par Google via **Supabase Auth**, sur le **même projet Supabase que `manga-reader`** (mêmes comptes `auth.users`).
+Toutes les tables de `vocab-app` (`vocabulary`, `vocab_daily_activity`, `vocab_item_progress`) ont une colonne `user_id` (`default auth.uid()`) et une RLS `auth.uid() = user_id` (`for all to authenticated using (...) with check (...)`) ; la fonction RPC `vocab_record_activity` s'exécute en `security invoker` (réservée au rôle `authenticated`).
+
+### Liaison Google Cloud Console (GCP) ↔ Supabase Auth
+Le flux OAuth Google fonctionne en 3 maillons (`src/pages/Login.jsx` appelle `supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } })`) :
+
+```
+vocab-app (https://english-learning.leyhuelic.fr)
+  → Supabase Auth (projet partagé avec manga-reader)
+    → Google OAuth (projet GCP)
+      → callback Supabase : https://<project-ref>.supabase.co/auth/v1/callback
+        → retour sur window.location.origin (session récupérée automatiquement côté SPA)
+```
+
+Configuration des URLs de liaison :
+- **Google Cloud Console (GCP)** → *APIs & Services → Credentials* (OAuth client ID de type *Web application*) :
+  - *Authorized redirect URI* : `https://<project-ref>.supabase.co/auth/v1/callback`.
+  - Le *Client ID* et le *Client Secret* Google sont renseignés dans **Supabase** → *Authentication → Providers → Google* (jamais dans le code ni dans `.env`).
+- **Supabase** → *Authentication → URL Configuration → Redirect URLs* :
+  - Autoriser les origines de retour de `vocab-app` : `https://english-learning.leyhuelic.fr`, `https://english-learning.leyhuelic.fr/**`, `http://localhost:5173/**` et les previews Vercel (`https://*-<team>.vercel.app/**`).
+
+### Ajouter ou retirer un utilisateur autorisé (les 2 verrous)
+Pour autoriser un nouveau compte Google (ou révoquer un accès), **2 verrous** entrent en jeu :
+
+1. **Verrou 1 — Google Cloud Console (GCP)**
+   - Aller dans **Google Auth Platform / OAuth consent screen → Audience → Test users** et ajouter (ou retirer) l'adresse Google.
+   - Indispensable tant que l'application GCP est en mode **Testing** (Google refuse sinon la connexion avant le retour vers Supabase). Pour ouvrir sans gérer cette liste dans GCP, il faudrait passer l'application en **In production**.
+   - **Attention** : la liste *Test users* est partagée à l'échelle du projet GCP (commun avec `manga-reader` et `fiches-revisions`) ; toute modification impacte les trois sites.
+2. **Verrou 2 — Application / Vercel (`VITE_EMAILS_AUTORISES`) & isolation Supabase**
+   - Dans **Vercel** → *Settings → Environment Variables* (et `.env` en local), ajouter ou retirer l'adresse dans `VITE_EMAILS_AUTORISES` (adresses séparées par des virgules, insensible à la casse ; liste vide = aucun compte autorisé).
+   - **Redéploiement obligatoire sur Vercel** : `VITE_EMAILS_AUTORISES` étant une variable `VITE_*` injectée au build Vite (`src/App.jsx`), une modification dans Vercel ne prend effet qu'après un nouveau déploiement.
+   - **Comportement** : la vérification est faite dans le navigateur (`src/App.jsx`) — un compte absent de `VITE_EMAILS_AUTORISES` reçoit « Ce compte Google n'est pas autorisé. » et est immédiatement déconnecté (`supabase.auth.signOut()`).
+   - **Côté Supabase** : il n'existe **aucune table d'allowlist ni filtre par e-mail dans les policies SQL**. La protection réelle des données repose sur la RLS `auth.uid() = user_id` : chaque compte connecté ne voit et ne modifie que ses propres données.
+   - *(Optionnel lors d'un retrait)* Supprimer aussi le compte dans **Supabase → Authentication → Users** — attention, le projet Supabase est partagé avec `manga-reader` et les clés étrangères `on delete cascade` suppriment les données `vocab-app` de cet utilisateur.
 
 ## Mise en place initiale
-1. Importer la table `vocabulary` dans le projet Supabase de manga-reader (ne pas importer `tableuser`, abandonnée).
-2. Se connecter une première fois à vocab-app avec Google, puis coller `supabase/migration-auth.sql` dans le SQL Editor.
-3. Supabase → Authentication → URL Configuration → Redirect URLs : ajouter l'URL de vocab-app (prod, `http://localhost:5173/**`, previews Vercel).
-4. `.env` (et Vercel) : `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` du projet partagé, et `VITE_EMAILS_AUTORISES`
-   (adresses Gmail autorisées, séparées par des virgules, comme `EMAILS_AUTORISES` de manga-reader).
-   Liste vide = personne ne peut entrer. Le contrôle se fait dans le navigateur (compte refusé = déconnexion immédiate) ;
-   la protection réelle des données reste la RLS par `user_id`.
+1. Importer la table `vocabulary` dans le projet Supabase de `manga-reader` (ne pas importer `tableuser`, abandonnée).
+2. Se connecter une première fois à `vocab-app` avec Google, puis coller `supabase/migration-auth.sql` dans le SQL Editor.
+3. Vérifier la liaison GCP ↔ Supabase décrite ci-dessus (*Authorized redirect URI* dans GCP + *Redirect URLs* dans Supabase avec `https://english-learning.leyhuelic.fr/**`, `http://localhost:5173/**` et les previews Vercel).
+4. `.env` (et Vercel) : renseigner `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (projet partagé) et `VITE_EMAILS_AUTORISES` (comme `EMAILS_AUTORISES` de `manga-reader`).
 
 ## Migration v2 (`supabase/migration-v2.sql`)
 Migration SQL 100 % additive et idempotente (colonnes d'exemples/notes et SM-2 sur `vocabulary`, tables préfixées `vocab_daily_activity` et `vocab_item_progress` avec RLS, RPC `vocab_record_activity`). À appliquer **manuellement** dans Supabase → SQL Editor **avant** la bascule en production de la v2 (la v1 reste compatible) :
@@ -37,7 +77,7 @@ Migration SQL 100 % additive et idempotente (colonnes d'exemples/notes et SM-2 s
 
 ## Commandes
 - `npm run dev` — serveur de développement Vite (`http://localhost:5173`)
-- `npm test` — tests unitaires Vitest (moteur SM-2, correction tolérante, streak, QCM, catégories, synthèse vocale `speech`, intégrité des packs B1–C1)
+- `npm test` — tests unitaires Vitest (moteur SM-2, correction tolérante, streak, QCM, catégories, synthèse vocale `speech`, intégrité des packs B1–C1, phrase à trous `cloze`, pack et examens TOEIC)
 - `npm run lint` — ESLint
 - `npm run build` — build de production (`dist/`)
 - `npm run preview` — prévisualisation locale du build (`http://localhost:4173`)

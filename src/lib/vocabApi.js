@@ -111,6 +111,47 @@ export async function addWord({
   return data;
 }
 
+const INSERT_CHUNK_SIZE = 100;
+
+// Insère plusieurs mots d'un coup dans le lexique de l'utilisateur connecté (RLS : user_id = auth.uid()).
+export async function addWords(entries) {
+  const nowIso = new Date().toISOString();
+  const payloads = (Array.isArray(entries) ? entries : [])
+    .map((entry) => ({
+      english: trimRequired(entry.english),
+      french: trimRequired(entry.french),
+      category: trimRequired(entry.category) || "Other",
+      understanding: "bad",
+      example_en: trimOptional(entry.example_en),
+      example_fr: trimOptional(entry.example_fr),
+      notes: trimOptional(entry.notes),
+      next_review_at: nowIso,
+    }))
+    .filter((payload) => payload.english && payload.french);
+
+  const saved = [];
+  try {
+    for (let i = 0; i < payloads.length; i += INSERT_CHUNK_SIZE) {
+      const { data, error } = await supabase
+        .from("vocabulary")
+        .insert(payloads.slice(i, i + INSERT_CHUNK_SIZE))
+        .select();
+
+      if (error) {
+        throw error;
+      }
+      saved.push(...(Array.isArray(data) ? data : []));
+    }
+  } catch (error) {
+    // Les lots déjà enregistrés restent en base : on les expose pour que l'appelant
+    // mette sa liste à jour et ne réinsère pas deux fois les mêmes mots.
+    error.partial = saved;
+    throw error;
+  }
+
+  return saved;
+}
+
 export async function updateWord(id, patch) {
   const sanitized = { ...(patch || {}) };
 

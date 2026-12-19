@@ -15,6 +15,7 @@ import {
   RefreshCw,
   RotateCcw,
   Sparkles,
+  TextCursorInput,
   Trophy,
   X,
 } from "lucide-react";
@@ -24,6 +25,7 @@ import { useShell } from "../context/shellContext";
 import { useToast } from "../context/toastContext";
 import { normalizeAnswer } from "../lib/answerCheck";
 import { mergeCategories } from "../lib/categories";
+import { buildCloze } from "../lib/cloze";
 import {
   isSpeechSupported,
   speakEnglish,
@@ -53,6 +55,12 @@ const MODES = [
     description: "Audio US/UK normal ou lent",
     icon: Headphones,
   },
+  {
+    id: "context",
+    label: "En contexte",
+    description: "Phrase à trous tirée de vos exemples",
+    icon: TextCursorInput,
+  },
 ];
 
 const DIRECTIONS = [
@@ -65,6 +73,7 @@ const MODE_LABELS = {
   classic: "Classique",
   qcm: "QCM rapide",
   listening: "Écoute",
+  context: "En contexte",
 };
 
 const LISTENING_START_DELAY_MS = 450;
@@ -120,6 +129,7 @@ function RevisionSkeleton() {
         <div className={`${styles.skeleton} ${styles.skeletonSub}`} />
       </div>
       <div className={styles.modeGrid}>
+        <div className={`${styles.skeleton} ${styles.skeletonMode}`} />
         <div className={`${styles.skeleton} ${styles.skeletonMode}`} />
         <div className={`${styles.skeleton} ${styles.skeletonMode}`} />
         <div className={`${styles.skeleton} ${styles.skeletonMode}`} />
@@ -312,10 +322,24 @@ export default function Revision() {
 
   const speechSupported = isSpeechSupported();
 
-  const handleStartSession = () => {
-    if (filteredWords.length === 0) return;
+  // « En contexte » : seuls les mots présents dans leur phrase d'exemple sont éligibles.
+  const contextWords = useMemo(
+    () =>
+      mode === "context"
+        ? filteredWords.filter((word) => buildCloze(word) !== null)
+        : [],
+    [mode, filteredWords]
+  );
+  const sessionWords = mode === "context" ? contextWords : filteredWords;
+  const contextBlocked =
+    mode === "context" &&
+    filteredWords.length > 0 &&
+    (contextWords.length === 0 || !qcmStats.canQcmFrToEn);
 
-    const shuffled = shuffleWords(filteredWords);
+  const handleStartSession = () => {
+    if (sessionWords.length === 0 || contextBlocked) return;
+
+    const shuffled = shuffleWords(sessionWords);
     const nextQueue = shuffled.map((word) => {
       seqRef.current += 1;
       return {
@@ -848,7 +872,7 @@ export default function Revision() {
           </div>
         )}
 
-        {mode !== "listening" && (
+        {mode !== "listening" && mode !== "context" && (
           <div className={styles.controlGroup}>
             <span className={styles.controlLabel}>Sens</span>
             <div
@@ -905,7 +929,26 @@ export default function Revision() {
         </div>
       )}
 
-      {filteredWords.length > 0 ? (
+      {mode === "context" && filteredWords.length > 0 && (
+        <div className={styles.infoBanner} role="status">
+          <Info
+            size={18}
+            className={styles.infoBannerIcon}
+            aria-hidden="true"
+          />
+          <p>
+            {contextWords.length === 0
+              ? "Aucun de ces mots n'apparaît dans sa phrase d'exemple : ajoutez une phrase d'exemple contenant le mot (dans le Lexique) pour l'utiliser ici."
+              : !qcmStats.canQcmFrToEn
+                ? "Il faut au moins 4 mots distincts dans votre lexique pour proposer des choix."
+                : contextWords.length < filteredWords.length
+                  ? `${contextWords.length} ${pluralize(contextWords.length, "mot est utilisable", "mots sont utilisables")} sur ${filteredWords.length} : les autres n'ont pas de phrase d'exemple contenant le mot.`
+                  : "Chaque phrase est tirée de vos exemples ; le mot à retrouver est masqué."}
+          </p>
+        </div>
+      )}
+
+      {sessionWords.length > 0 && !contextBlocked ? (
         <button
           type="button"
           className={styles.startCta}
@@ -913,11 +956,11 @@ export default function Revision() {
         >
           <Play size={19} fill="currentColor" aria-hidden="true" />
           <span>
-            Commencer ({filteredWords.length}{" "}
-            {pluralize(filteredWords.length, "mot", "mots")})
+            Commencer ({sessionWords.length}{" "}
+            {pluralize(sessionWords.length, "mot", "mots")})
           </span>
         </button>
-      ) : allWords.length === 0 ? (
+      ) : contextBlocked ? null : allWords.length === 0 ? (
         <section className={styles.stateCard}>
           <div className={`${styles.stateIconWrap} ${styles.stateIconAccent}`}>
             <Layers size={24} aria-hidden="true" />

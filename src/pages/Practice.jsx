@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   AlertCircle,
   BookMarked,
+  ClipboardCheck,
   GraduationCap,
   RefreshCw,
 } from "lucide-react";
@@ -10,6 +11,7 @@ import { stopSpeech } from "../lib/speech";
 import { fetchItemProgress, fetchWordsEnglishSet } from "../lib/vocabApi";
 import PhrasalPractice from "../components/PhrasalPractice";
 import GrammarDrill from "../components/GrammarDrill";
+import ToeicExam from "../components/ToeicExam";
 import styles from "./Practice.module.css";
 
 const LEVEL_FILTERS = [
@@ -154,7 +156,7 @@ export default function Practice() {
                 onClick={() => handleTabChange("phrasal")}
               >
                 <BookMarked size={17} aria-hidden="true" />
-                <span>Phrasal verbs &amp; Idioms</span>
+                <span>Phrasal &amp; Idioms</span>
               </button>
               <button
                 type="button"
@@ -170,8 +172,23 @@ export default function Practice() {
                 <GraduationCap size={18} aria-hidden="true" />
                 <span>Grammaire</span>
               </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-toeic"
+                aria-selected={activeTab === "toeic"}
+                aria-controls="panel-toeic"
+                className={`${styles.tabButton} ${
+                  activeTab === "toeic" ? styles.tabButtonActive : ""
+                }`}
+                onClick={() => handleTabChange("toeic")}
+              >
+                <ClipboardCheck size={18} aria-hidden="true" />
+                <span>TOEIC</span>
+              </button>
             </div>
 
+            {activeTab !== "toeic" && (
             <div className={styles.levelRow}>
               <span className={styles.levelLabel}>Niveau</span>
               <div
@@ -194,6 +211,7 @@ export default function Practice() {
                 ))}
               </div>
             </div>
+            )}
           </div>
 
           {syncError && (
@@ -241,6 +259,14 @@ export default function Practice() {
             existingSet={existingWordsSet}
             onWordAdded={handleWordAdded}
             onProgressUpdated={handlePhrasalProgressUpdated}
+            onSessionChange={setIsSessionActive}
+          />
+        </div>
+      ) : activeTab === "toeic" ? (
+        <div id="panel-toeic" role="tabpanel" aria-labelledby="tab-toeic">
+          <ToeicExam
+            existingSet={existingWordsSet}
+            onWordAdded={handleWordAdded}
             onSessionChange={setIsSessionActive}
           />
         </div>

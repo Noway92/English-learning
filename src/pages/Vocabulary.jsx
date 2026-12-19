@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import WordModal from "../components/WordModal";
+import PackImportCard from "../components/PackImportCard";
 import { usePrefs } from "../context/prefsContext";
 import { useToast } from "../context/toastContext";
 import { mergeCategories } from "../lib/categories";
@@ -408,6 +409,13 @@ export default function Vocabulary() {
           <span>Ajouter</span>
         </button>
       </header>
+
+      {!loading && !error && (
+        <PackImportCard
+          words={words}
+          onImported={(saved) => setWords((prev) => [...saved, ...prev])}
+        />
+      )}
 
       {!error && (
         <section className={styles.toolbar} aria-label="Recherche et filtres">

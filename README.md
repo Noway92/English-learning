@@ -4,16 +4,26 @@ Application mobile-first d'apprentissage de l'anglais (Vite 7 + React 19 + Supab
 
 ## Fonctionnalités (v2)
 - **Accueil (`/`)** : tableau de bord du jour (mots dus, série/streak en date locale, objectif quotidien réglable, répartition de maîtrise, ajout rapide).
-- **Réviser (`/revision`)** : moteur de répétition espacée **SM-2** à 4 boutons (*À revoir / Difficile / Bien / Facile*, réinsertion intra-session sur *À revoir*) avec 3 modes en 1 tap :
+- **Réviser (`/revision`)** : moteur de répétition espacée **SM-2** à 4 boutons (*À revoir / Difficile / Bien / Facile*, réinsertion intra-session sur *À revoir*) avec 4 modes en 1 tap :
   - **Classique** : flashcard ou saisie libre tolérante aux accents, variantes (`/`, `,`) et fautes de frappe mineures.
   - **QCM rapide** : 4 choix tactiles piochés dans le lexique complet.
   - **Écoute** : synthèse vocale anglaise (`en-US` / `en-GB`, vitesse `1×` / `0.75×`, déverrouillage synchrone iOS-safe suivi d'une lecture différée après affichage de la carte).
+  - **En contexte** (`src/lib/cloze.js`) : phrase à trous construite depuis `example_en` (le mot, même conjugué, est masqué), indice en français, 4 choix issus du lexique (même nature grammaticale, autres catégories d'abord). Les mots dont l'exemple ne contient pas le mot sont exclus (compteur affiché sous les modes).
   - Portée *À réviser* (`next_review_at <= now()`) ou *Maîtrisés* (`/revision?scope=perfect`, `/perfect` redirige automatiquement).
-- **Pratiquer (`/practice`)** : 2 modules curatés **B1–C1** (100 % autonomes, sans API externe) :
-  - **Phrasal verbs & Idioms** (50 entrées en contexte) : exploration, audio, quiz rapide et ajout en 1 tap au lexique personnel sans doublons.
-  - **Mini-drills de grammaire** (48 questions sur 6 thèmes pièges francophones) : séries courtes avec explication immédiate et suivi de maîtrise.
-- **Lexique (`/vocabulary`)** : cartes mobiles empilées / liste desktop, recherche instantanée, filtres par maîtrise et catégorie (préservant les catégories existantes), ajout/édition avec phrases d'exemple et notes (`WordModal`), suppression confirmée.
+- **Pratiquer (`/practice`)** : 3 ateliers (100 % autonomes, sans API externe) :
+  - **Phrasal verbs & Idioms** (50 entrées en contexte B1–C1) : exploration, audio, quiz rapide et ajout en 1 tap au lexique personnel sans doublons.
+  - **Mini-drills de grammaire** (48 questions B1–C1 sur 6 thèmes pièges francophones) : séries courtes avec explication immédiate et suivi de maîtrise.
+  - **TOEIC** (`ToeicExam`) : examens blancs Reading construits sur le cheat sheet `docs/TOEIC/` : examen complet (30 questions), Part 5 (40 phrases en banque), Part 6 (3 textes à 4 blancs) et Part 7 (3 documents à 3 questions). Chrono optionnel, pas de correction pendant l'examen, bilan par partie, erreurs expliquées en français, ajout au lexique en 1 tap. Le meilleur score par format est gardé en `localStorage` (`vocab_toeic_v1`, par appareil) : aucune table dédiée.
+- **Lexique (`/vocabulary`)** : cartes mobiles empilées / liste desktop, recherche instantanée, filtres par maîtrise et catégorie (préservant les catégories existantes), ajout/édition avec phrases d'exemple et notes (`WordModal`), suppression confirmée. Carte **Pack TOEIC** : importe en un clic les mots absents du lexique parmi les 108 du cheat sheet (`src/data/toeicPack.js`, avec exemple et note ; insertion RLS dans le compte connecté, masquable).
+- **Mode d'emploi (`/guide`)** : page hors barre d'onglets (icône `?` de l'en-tête) expliquant le rôle de chaque onglet, le parcours conseillé, ce qui est propre au compte ou commun, avec captures dans `public/guide/` (voir ci-dessous).
 - **PWA & mobile** : `public/manifest.webmanifest` + icônes `180`/`192`/`512` (sans Service Worker offline), barre d'onglets en bas masquée pendant les sessions actives, préférences locales (`localStorage`, clé `vocab_prefs_v1`).
+
+### Données par compte ou communes
+- **Par compte (RLS `user_id`)** : lexique, planning SM-2, activité quotidienne, progression Phrasal / Grammaire.
+- **Communes (dans le code)** : questions Phrasal, Grammaire, TOEIC et catalogue du pack TOEIC.
+
+### Régénérer les captures du mode d'emploi
+Les captures (`public/guide/*.png`, 390×844) sont prises avec Playwright sur des **données fictives** : lancer `npm run dev` avec `VITE_SUPABASE_URL=https://demo.supabase.co`, une clé et un e-mail factices dans `VITE_EMAILS_AUTORISES`, injecter dans `localStorage` une session `sb-demo-auth-token` valide 30 jours et intercepter `https://demo.supabase.co/**` (`page.route`) pour répondre aux tables `vocabulary`, `vocab_daily_activity` et `vocab_item_progress`. Aucun compte ni secret réel n'est utilisé.
 
 ## Connexion & sécurité
 Production : `https://english-learning.leyhuelic.fr`.
@@ -67,7 +77,7 @@ Migration SQL 100 % additive et idempotente (colonnes d'exemples/notes et SM-2 s
 
 ## Commandes
 - `npm run dev` — serveur de développement Vite (`http://localhost:5173`)
-- `npm test` — tests unitaires Vitest (moteur SM-2, correction tolérante, streak, QCM, catégories, synthèse vocale `speech`, intégrité des packs B1–C1)
+- `npm test` — tests unitaires Vitest (moteur SM-2, correction tolérante, streak, QCM, catégories, synthèse vocale `speech`, intégrité des packs B1–C1, phrase à trous `cloze`, pack et examens TOEIC)
 - `npm run lint` — ESLint
 - `npm run build` — build de production (`dist/`)
 - `npm run preview` — prévisualisation locale du build (`http://localhost:4173`)

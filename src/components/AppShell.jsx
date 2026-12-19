@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   BookOpen,
+  CircleHelp,
   Home,
   Layers,
   SlidersHorizontal,
@@ -78,18 +79,31 @@ export default function AppShell({ user, children }) {
               })}
             </nav>
 
-            <button
-              ref={settingsTriggerRef}
-              type="button"
-              className={styles.settingsButton}
-              onClick={openSettings}
-              aria-label="Ouvrir les paramètres"
-              aria-haspopup="dialog"
-              aria-expanded={settingsOpen}
-            >
-              <SlidersHorizontal size={19} aria-hidden="true" />
-              <span className={styles.settingsLabel}>Paramètres</span>
-            </button>
+            <div className={styles.headerActions}>
+              <NavLink
+                to="/guide"
+                className={({ isActive }) =>
+                  `${styles.helpLink} ${isActive ? styles.helpLinkActive : ""}`
+                }
+                aria-label="Mode d'emploi"
+              >
+                <CircleHelp size={19} aria-hidden="true" />
+                <span className={styles.settingsLabel}>Mode d&apos;emploi</span>
+              </NavLink>
+
+              <button
+                ref={settingsTriggerRef}
+                type="button"
+                className={styles.settingsButton}
+                onClick={openSettings}
+                aria-label="Ouvrir les paramètres"
+                aria-haspopup="dialog"
+                aria-expanded={settingsOpen}
+              >
+                <SlidersHorizontal size={19} aria-hidden="true" />
+                <span className={styles.settingsLabel}>Paramètres</span>
+              </button>
+            </div>
           </div>
         </header>
 

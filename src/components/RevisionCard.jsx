@@ -9,6 +9,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { checkAnswer } from "../lib/answerCheck";
+import { buildCloze, buildClozeOptions } from "../lib/cloze";
 import { buildQcmOptions } from "../lib/qcm";
 import { isSpeechSupported, speakEnglish } from "../lib/speech";
 import { previewIntervals, RATINGS } from "../lib/srs";
@@ -68,7 +69,12 @@ export default function RevisionCard({
   const inputRef = useRef(null);
 
   const speechSupported = isSpeechSupported();
-  const effectiveDirection = mode === "listening" ? "en-to-fr" : direction;
+  const effectiveDirection =
+    mode === "listening"
+      ? "en-to-fr"
+      : mode === "context"
+        ? "fr-to-en"
+        : direction;
   const promptText =
     effectiveDirection === "en-to-fr" ? word.english : word.french;
   const answerText =
@@ -76,21 +82,34 @@ export default function RevisionCard({
   const promptLang = effectiveDirection === "en-to-fr" ? "EN" : "FR";
   const answerLang = effectiveDirection === "en-to-fr" ? "FR" : "EN";
 
+  const cloze = useMemo(
+    () => (mode === "context" ? buildCloze(wordSnapshot) : null),
+    [mode, wordSnapshot]
+  );
+
   const wantsQcm =
-    mode === "qcm" || (mode === "listening" && listeningSubMode === "qcm");
+    mode === "qcm" ||
+    (mode === "listening" && listeningSubMode === "qcm") ||
+    (mode === "context" && cloze !== null);
 
   const qcmOptions = useMemo(() => {
     if (!wantsQcm) return null;
+    if (mode === "context") {
+      return buildClozeOptions(wordSnapshot, wordsSnapshot);
+    }
     return buildQcmOptions(wordSnapshot, wordsSnapshot, effectiveDirection);
-  }, [wantsQcm, wordSnapshot, wordsSnapshot, effectiveDirection]);
+  }, [wantsQcm, mode, wordSnapshot, wordsSnapshot, effectiveDirection]);
 
   const effectiveMode = useMemo(() => {
     if (mode === "listening") return "listening";
+    if (mode === "context") {
+      return cloze && qcmOptions ? "context" : "flashcard";
+    }
     if (mode === "qcm") {
       return qcmOptions ? "qcm" : "flashcard";
     }
     return classicSubMode === "typing" ? "typing" : "flashcard";
-  }, [mode, qcmOptions, classicSubMode]);
+  }, [mode, cloze, qcmOptions, classicSubMode]);
 
   const listeningAnswerKind =
     mode === "listening" && listeningSubMode === "qcm" && qcmOptions
@@ -253,6 +272,7 @@ export default function RevisionCard({
 
   const showQcmList =
     (effectiveMode === "qcm" ||
+      effectiveMode === "context" ||
       (effectiveMode === "listening" && listeningAnswerKind === "qcm")) &&
     Array.isArray(qcmOptions);
 
@@ -285,7 +305,9 @@ export default function RevisionCard({
             <span className={styles.langBadge}>
               {effectiveMode === "listening"
                 ? "Écoute · EN → FR"
-                : `${promptLang} → ${answerLang}`}
+                : effectiveMode === "context"
+                  ? "En contexte"
+                  : `${promptLang} → ${answerLang}`}
             </span>
             {word.category && (
               <span className={styles.categoryChip}>{word.category}</span>
@@ -401,7 +423,27 @@ export default function RevisionCard({
           </div>
         ) : (
           <div className={styles.promptBlock}>
-            <p className={styles.promptWord}>{promptText}</p>
+            {effectiveMode === "context" && cloze ? (
+              <>
+                <p className={styles.clozeSentence}>
+                  {cloze.before}
+                  <span
+                    className={`${styles.clozeBlank} ${
+                      revealed ? styles.clozeBlankFilled : ""
+                    }`}
+                    {...(revealed ? {} : { role: "img", "aria-label": "blanc" })}
+                  >
+                    {revealed ? cloze.blank : "\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0"}
+                  </span>
+                  {cloze.after}
+                </p>
+                <span className={styles.clozeHint}>
+                  Indice : {word.french}
+                </span>
+              </>
+            ) : (
+              <p className={styles.promptWord}>{promptText}</p>
+            )}
 
             {showFrontAudio && (
               <button

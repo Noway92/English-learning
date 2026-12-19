@@ -2,12 +2,6 @@
 // cheat sheet (docs/TOEIC). `word` relie une question à une entrée de `toeicPack.js`
 // (ajout au lexique en 1 tap depuis le bilan).
 
-export const TOEIC_PART_LABELS = Object.freeze({
-  5: "Part 5 · Phrases à compléter",
-  6: "Part 6 · Textes à compléter",
-  7: "Part 7 · Compréhension",
-});
-
 export const TOEIC_PART5 = [
   {
     id: "t5-01",

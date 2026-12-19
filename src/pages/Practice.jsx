@@ -31,6 +31,7 @@ export default function Practice() {
   const [phrasalProgress, setPhrasalProgress] = useState(() => new Map());
   const [grammarProgress, setGrammarProgress] = useState(() => new Map());
   const [existingWordsSet, setExistingWordsSet] = useState(() => new Set());
+  const [wordsReady, setWordsReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [syncError, setSyncError] = useState("");
 
@@ -60,6 +61,7 @@ export default function Practice() {
     if (wordsResult.status === "fulfilled") {
       setExistingWordsSet(wordsResult.value);
     }
+    setWordsReady(wordsResult.status === "fulfilled");
 
     if (
       progressResult.status === "rejected" ||
@@ -266,6 +268,7 @@ export default function Practice() {
         <div id="panel-toeic" role="tabpanel" aria-labelledby="tab-toeic">
           <ToeicExam
             existingSet={existingWordsSet}
+            lexiconReady={wordsReady}
             onWordAdded={handleWordAdded}
             onSessionChange={setIsSessionActive}
           />

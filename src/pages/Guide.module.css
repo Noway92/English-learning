@@ -361,3 +361,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.shotPair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.shotPair .shot {
+  width: min(100%, 220px);
+}

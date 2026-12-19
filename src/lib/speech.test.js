@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { unlockSpeech } from "./speech";
+import { speakSequence, stopSpeech, unlockSpeech } from "./speech";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -60,3 +60,118 @@ describe("unlockSpeech", () => {
     expect(unlockSpeech()).toBe(false);
   });
 });
+
+describe("speakSequence", () => {
+  class MockUtterance {
+    constructor(text) {
+      this.text = text;
+    }
+  }
+
+  function stubSpeech() {
+    const spoken = [];
+    vi.stubGlobal("window", {
+      speechSynthesis: {
+        cancel: vi.fn(),
+        getVoices: () => [],
+        speak: (utterance) => spoken.push(utterance),
+      },
+      SpeechSynthesisUtterance: MockUtterance,
+      setTimeout: (callback) => callback(),
+    });
+    return spoken;
+  }
+
+  it("returns false when speech is unavailable or nothing to read", () => {
+    expect(speakSequence([{ text: "Hello" }])).toBe(false);
+    stubSpeech();
+    expect(speakSequence([{ text: "   " }])).toBe(false);
+  });
+
+  it("reads segments in order, with a pitch per speaker, then calls onEnd", () => {
+    const spoken = stubSpeech();
+    const onEnd = vi.fn();
+
+    expect(
+      speakSequence(
+        [
+          { text: "Hello", speaker: "M" },
+          { text: "Hi there", speaker: "W" },
+        ],
+        { onEnd }
+      )
+    ).toBe(true);
+
+    expect(spoken).toHaveLength(1);
+    expect(spoken[0].text).toBe("Hello");
+    expect(spoken[0].pitch).toBeLessThan(1);
+
+    spoken[0].onend();
+    expect(spoken).toHaveLength(2);
+    expect(spoken[1].pitch).toBeGreaterThan(1);
+    expect(onEnd).not.toHaveBeenCalled();
+
+    spoken[1].onend();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops chaining once stopSpeech is called", () => {
+    const spoken = stubSpeech();
+    const onEnd = vi.fn();
+
+    speakSequence([{ text: "One" }, { text: "Two" }], { onEnd });
+    stopSpeech();
+    spoken[0].onend();
+
+    expect(spoken).toHaveLength(1);
+    expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  it("calls onEnd when a segment fails", () => {
+    const spoken = stubSpeech();
+    const onEnd = vi.fn();
+
+    speakSequence([{ text: "One" }, { text: "Two" }], { onEnd });
+    spoken[0].onerror();
+
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(spoken).toHaveLength(1);
+  });
+
+  it("ignores the end of a sequence that was replaced by a new one", () => {
+    const spoken = stubSpeech();
+    const firstEnd = vi.fn();
+
+    speakSequence([{ text: "Old one" }, { text: "Old two" }], { onEnd: firstEnd });
+    speakSequence([{ text: "New" }]);
+    spoken[0].onend();
+
+    expect(spoken.map((u) => u.text)).toEqual(["Old one", "New"]);
+    expect(firstEnd).not.toHaveBeenCalled();
+  });
+
+  it("uses two different voices for the two speakers when available", () => {
+    const spoken = [];
+    const voices = [
+      { name: "Microsoft Zira", lang: "en-US" },
+      { name: "Microsoft David", lang: "en-US" },
+    ];
+    vi.stubGlobal("window", {
+      speechSynthesis: {
+        cancel: vi.fn(),
+        getVoices: () => voices,
+        speak: (utterance) => spoken.push(utterance),
+      },
+      SpeechSynthesisUtterance: MockUtterance,
+      setTimeout: (callback) => callback(),
+    });
+
+    speakSequence([
+      { text: "Hello", speaker: "M" },
+      { text: "Hi", speaker: "W" },
+    ]);
+    spoken[0].onend();
+
+    expect(spoken[0].voice.name).toBe("Microsoft David");
+    expect(spoken[1].voice.name).toBe("Microsoft Zira");
+  });});

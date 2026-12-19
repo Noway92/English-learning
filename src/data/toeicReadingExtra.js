@@ -1,0 +1,137 @@
+// Questions de lecture supplémentaires (Parts 5, 6 et 7), construites sur le pack TOEIC.
+import { makePassage, makeQuestion } from "./toeicHelpers";
+
+const q = makeQuestion;
+const P6 = "Choose the best word or phrase for blank";
+
+export const TOEIC_PART5_EXTRA = [
+  q("t5-41", "The manager asked that all invoices ___ submitted before the audit.", ["be", "are", "were", "being"], "Après ask / request / recommend that, on emploie le subjonctif anglais : la base verbale (be).", "request / recommend that + subject + base verb"),
+  q("t5-42", "___ the supplier been more reliable, we would have kept the contract.", ["Had", "Has", "If", "Would"], "Condition irréelle du passé avec inversion : Had + sujet + participe passé = If the supplier had been…", "had + subject + past participle"),
+  q("t5-43", "The contract is subject ___ renewal every two years.", ["to", "for", "with", "on"], "Be subject to + nom : être soumis à.", "be subject to + noun"),
+  q("t5-44", "Employees who fall short ___ their targets will receive extra coaching.", ["of", "from", "to", "for"], "Fall short of = ne pas atteindre.", "to fall short of"),
+  q("t5-45", "We need to ___ the risk of late deliveries.", ["mitigate", "grant", "reward", "terminate"], "To mitigate a risk = atténuer un risque.", "to mitigate"),
+  q("t5-46", "The factory will ___ production until the shortage is resolved.", ["cease", "retain", "clarify", "warrant"], "To cease production = arrêter la production.", "to cease"),
+  q("t5-47", "Please ___ the terms of the agreement before you sign it.", ["clarify", "reimburse", "oversee", "retain"], "To clarify the terms = clarifier les conditions.", "to clarify"),
+  q("t5-48", "The IT team will ___ the new software to all branches in June.", ["roll out", "take over", "fall short", "comply"], "To roll out = déployer.", "to roll out"),
+  q("t5-49", "The contract was signed ___ both parties had reservations.", ["even though", "despite", "owing to", "in spite of"], "Even though est suivi d'une proposition (both parties had…). Despite, owing to et in spite of demandent un nom.", "although / even though"),
+  q("t5-50", "Prices will not change ___ the supplier raises its rates.", ["unless", "whereas", "so that", "due to"], "Unless = sauf si, suivi du présent (raises).", "unless"),
+  q("t5-51", "She is capable ___ handling several projects at once.", ["of", "to", "for", "in"], "Be capable of + nom ou -ing.", "be capable of + noun / -ing"),
+  q("t5-52", "The team succeeded in ___ the deadline.", ["meeting", "to meet", "meet", "met"], "Succeed in + -ing.", "to meet a deadline"),
+  q("t5-53", "Suppliers are expected ___ delivery dates in writing.", ["to confirm", "confirming", "confirm", "confirmed"], "Be expected to + base verbale.", "be expected to + base verb"),
+  q("t5-54", "The agreement allows either party to ___ it with 30 days' notice.", ["terminate", "comply", "retain", "oversee"], "To terminate an agreement = résilier un accord.", "to terminate"),
+  q("t5-55", "Sales rose in March; ___, they fell in April.", ["however", "therefore", "moreover", "accordingly"], "However marque l'opposition entre deux faits.", "however"),
+  q("t5-56", "The printer broke down. ___, we had to outsource the printing.", ["As a result", "Whereas", "Unless", "Despite"], "As a result = en conséquence ; Whereas, Unless et Despite ne peuvent pas ouvrir cette phrase.", "as a result"),
+  q("t5-57", "The report must be ready ___ Thursday evening.", ["by", "until", "at", "during"], "By = au plus tard à (échéance). Until décrirait une durée.", "by close of business"),
+  q("t5-58", "The new policy is effective ___ January 1.", ["as of", "as for", "as to", "as in"], "Effective as of = prenant effet à compter du.", "as of / effective"),
+  q("t5-59", "Neither the manager nor the assistant ___ aware of the change.", ["was", "were", "have been", "are"], "Accord de proximité : le sujet le plus proche est the assistant (singulier), donc was.", "neither A nor B"),
+  q("t5-60", "Hardly ___ the contract been signed when the client asked for changes.", ["had", "has", "did", "was"], "Hardly en tête de phrase : inversion avec had + sujet + participe passé, puis when.", "hardly had / scarcely had + subject + past participle + when"),
+];
+
+export const TOEIC_PASSAGES_EXTRA = [
+  makePassage("t6-04", 6, "Email · Supplier delay",
+    "Subject: Supplier delay\n\nDear Ms. Ortiz,\n\nI am writing to inform you that the shipment due on March 3 has been delayed [1] a shortage of raw materials. [2], we expect to deliver all items by March 10. We would like to offer a 5% discount on this order [3] the inconvenience. Please let us know [4] if you would like to cancel any items.\n\nBest regards,\nDaniel Moore",
+    [
+      q("t6-04-1", `${P6} [1].`, ["owing to", "because", "although", "so that"], "Le blanc est suivi d'un nom (a shortage…) : owing to. Because exigerait une proposition.", "owing to / due to"),
+      q("t6-04-2", `${P6} [2].`, ["Nevertheless", "Otherwise", "Moreover", "Whereas"], "Malgré le retard, la livraison reste prévue : nevertheless exprime cette opposition.", "nevertheless"),
+      q("t6-04-3", `${P6} [3].`, ["because of", "because", "although", "in order to"], "Because of + nom (the inconvenience). Because demande une proposition.", ""),
+      q("t6-04-4", `${P6} [4].`, ["in writing", "so far", "at random", "prior"], "Let us know in writing = prévenez-nous par écrit.", "in writing"),
+    ]),
+  makePassage("t6-05", 6, "Memo · Mandatory training",
+    "MEMO\nTo: All team leaders\nSubject: Mandatory training\n\nAll employees must complete the safety course [1] the end of the month. Employees who [2] to do so will not be eligible for the annual bonus. The company is committed [3] a safe workplace, [4] the cost of the programme is high.",
+    [
+      q("t6-05-1", `${P6} [1].`, ["by", "until", "during", "since"], "By = au plus tard à (échéance). Until et during décrivent une durée.", "by close of business"),
+      q("t6-05-2", `${P6} [2].`, ["fail", "failing", "to fail", "failure"], "Après le pronom relatif who, le verbe est conjugué : fail (pluriel).", "to be eligible"),
+      q("t6-05-3", `${P6} [3].`, ["to providing", "providing", "in providing", "for provide"], "Be committed to + nom ou -ing.", "be committed to + noun / -ing"),
+      q("t6-05-4", `${P6} [4].`, ["even though", "despite", "owing to", "in spite of"], "Une proposition complète suit le blanc : even though.", "although / even though"),
+    ]),
+  makePassage("t6-06", 6, "Notice · System maintenance",
+    "Notice\n\nThe booking system will be unavailable on Saturday from 8:00 to 12:00 for maintenance. [1], customers may call the support line. All reservations [2] during this period will be confirmed on Monday. The change was announced [3] short notice, and we apologize for any inconvenience. Please note that the schedule is subject to [4].",
+    [
+      q("t6-06-1", `${P6} [1].`, ["In the meantime", "Prior to", "Whereas", "Unless"], "In the meantime = pendant ce temps, en attendant.", "in the meantime"),
+      q("t6-06-2", `${P6} [2].`, ["made", "making", "make", "to make"], "Participe passé après un nom (reservations made during…).", ""),
+      q("t6-06-3", `${P6} [3].`, ["at", "on", "with", "by"], "At short notice = dans un très court délai.", "at short notice"),
+      q("t6-06-4", `${P6} [4].`, ["change", "changed", "to change", "for change"], "Subject to change = susceptible d'être modifié.", "be subject to + noun"),
+    ]),
+  makePassage("t6-07", 6, "Email · Expense reimbursement",
+    "From: Jenna Cole\nTo: Accounts Department\nSubject: Expense reimbursement\n\nDear Accounts team,\n\nI would like to request [1] for the travel costs I incurred during the Lisbon conference. The receipts were submitted [2] the deadline, but my claim has not been processed yet. [3] I have not received a reply, I am writing again. Could you please [4] the status of my claim?\n\nThank you,\nJenna",
+    [
+      q("t6-07-1", `${P6} [1].`, ["reimbursement", "reimburse", "reimbursed", "reimbursing"], "Après le verbe request, il faut un nom : reimbursement.", "reimbursement"),
+      q("t6-07-2", `${P6} [2].`, ["prior to", "whereas", "unless", "because"], "Prior to + nom = avant. Les autres introduisent une proposition.", "prior to"),
+      q("t6-07-3", `${P6} [3].`, ["Since", "Despite", "Unless", "Whereas"], "Since = puisque (cause), suivi d'une proposition.", "because / since"),
+      q("t6-07-4", `${P6} [4].`, ["clarify", "mitigate", "retain", "terminate"], "Clarify the status = préciser l'état d'avancement.", "to clarify"),
+    ]),
+  makePassage("t6-08", 6, "Announcement · Remote work",
+    "Brightwell Ltd. announces a new remote-work policy. Starting in April, employees [1] to work from home two days a week. [2] the policy is voluntary, managers must approve each request in writing. Teams must remain available during core hours [3] their location. The policy will be extended after six months, [4] the results justify it.",
+    [
+      q("t6-08-1", `${P6} [1].`, ["are entitled", "entitled", "entitling", "entitle"], "Be entitled to + base verbale : avoir le droit de.", "be entitled to + noun / base verb"),
+      q("t6-08-2", `${P6} [2].`, ["While", "Despite", "Instead", "Regardless"], "While + proposition = alors que. Despite demande un nom.", "while"),
+      q("t6-08-3", `${P6} [3].`, ["regardless of", "regardless", "instead of", "rather"], "Regardless of + nom = quel que soit.", "regardless of / irrespective of"),
+      q("t6-08-4", `${P6} [4].`, ["provided that", "despite", "owing to", "in order to"], "Provided that = à condition que, suivi d'une proposition.", "provided that"),
+    ]),
+  makePassage("t6-09", 6, "Email · Customer support",
+    "Dear Mr. Evans,\n\nThank you for contacting us about order no. 5512. We have checked the details and found a [1] in the delivery record: the item was shipped to the wrong address. We will send a replacement [2] the end of the week. The new package should [3] within five working days. If it does not, we will [4] you in full.\n\nKind regards,\nCustomer Support",
+    [
+      q("t6-09-1", `${P6} [1].`, ["discrepancy", "shortage", "threshold", "commitment"], "Une discrepancy est une incohérence entre deux informations.", "discrepancy"),
+      q("t6-09-2", `${P6} [2].`, ["by", "until", "since", "during"], "By the end of the week = au plus tard à la fin de la semaine.", "by close of business"),
+      q("t6-09-3", `${P6} [3].`, ["arrive", "arriving", "arrived", "arrives"], "Après le modal should : base verbale.", ""),
+      q("t6-09-4", `${P6} [4].`, ["reimburse", "oversee", "forecast", "clarify"], "Reimburse you in full = vous rembourser intégralement.", "to reimburse"),
+    ]),
+  makePassage("t6-10", 6, "Job notice · Logistics coordinator",
+    "Careers at Norland\n\nNorland is looking for a logistics coordinator who will [1] the daily movement of goods between our warehouses. The successful candidate must be [2] of managing tight deadlines. [3] experience in the sector is not required, knowledge of supply chain tools is a strong advantage. Applications must be sent [4] before May 15.",
+    [
+      q("t6-10-1", `${P6} [1].`, ["oversee", "retain", "terminate", "disclose"], "To oversee = superviser.", "to oversee"),
+      q("t6-10-2", `${P6} [2].`, ["capable", "able", "possible", "eligible"], "Be capable of + -ing. Able se construit avec to, eligible avec for ou to : seul capable se construit avec of.", "be capable of + noun / -ing"),
+      q("t6-10-3", `${P6} [3].`, ["Although", "Despite", "However", "Because"], "Although + proposition = bien que. However ne se place pas ainsi.", "although / even though"),
+      q("t6-10-4", `${P6} [4].`, ["in writing", "so far", "instead", "accordingly"], "In writing = par écrit.", "in writing"),
+    ]),
+
+  makePassage("t7-04", 7, "Email · Inventory week",
+    "From: Marta Silva\nTo: Warehouse staff\nSubject: Inventory week\n\nInventory will take place from September 2 to September 6. During this period, no shipments will leave the warehouse. Customers have been informed in writing.\n\nStaff are expected to work extended hours on September 4 and 5 and will be paid overtime. Anyone unable to attend must contact me before August 28. A reminder will be posted on the notice board.",
+    [
+      q("t7-04-1", "Why will no shipments leave the warehouse?", ["Inventory is being carried out.", "The warehouse is being moved.", "Customers cancelled their orders.", "There is a shortage of staff."], "« Inventory will take place… no shipments will leave ».", "shipment"),
+      q("t7-04-2", "What are staff expected to do?", ["Work longer hours on two days.", "Take a week of leave.", "Contact the customers.", "Attend a training course."], "« expected to work extended hours on September 4 and 5 ».", "be expected to + base verb"),
+      q("t7-04-3", "By when should staff who cannot attend contact Ms. Silva?", ["August 28", "September 2", "September 4", "September 6"], "« must contact me before August 28 ».", ""),
+    ]),
+  makePassage("t7-05", 7, "Letter · Contract renewal",
+    "Dear Mr. Lang,\n\nYour service contract expires on September 30. To renew it, please sign the enclosed form and return it by September 15. Renewals received after this date may be subject to a higher rate.\n\nIf you wish to amend any terms, please contact us in writing before September 1. Customers who renew for two years are eligible for a 10% discount.\n\nSincerely,\nPatricia Hale, Account Manager",
+    [
+      q("t7-05-1", "What is the purpose of the letter?", ["To ask a customer to renew a contract.", "To cancel a service.", "To announce a price cut.", "To introduce a new manager."], "Le courrier explique comment renouveler le contrat avant son expiration.", "to renew"),
+      q("t7-05-2", "What may happen if the form arrives after September 15?", ["A higher rate may apply.", "The contract will be cancelled.", "The customer will be fined.", "The discount will double."], "« may be subject to a higher rate ».", "be subject to + noun"),
+      q("t7-05-3", "Who is eligible for a 10% discount?", ["Customers who renew for two years.", "All new customers.", "Customers who pay early.", "Customers who amend their terms."], "« Customers who renew for two years are eligible for a 10% discount. »", "to be eligible"),
+    ]),
+  makePassage("t7-06", 7, "Article · Self-service checkouts",
+    "Greenfield Retail announced yesterday that it will roll out self-service checkouts in 40 stores. The company expects the system to cut waiting time by 30 percent and to reduce staff costs.\n\n“We have been committed to improving the customer experience for years,” said CEO Mark Hale. The first stores will open the new checkouts in October. Analysts forecast that the investment will pay for itself within three years, although they warn that results are subject to local demand.",
+    [
+      q("t7-06-1", "What is the article mainly about?", ["A new checkout system.", "A change of CEO.", "A store closure.", "A price increase."], "« will roll out self-service checkouts in 40 stores ».", "to roll out"),
+      q("t7-06-2", "When will the first stores open the new checkouts?", ["In October.", "Yesterday.", "In three years.", "In forty days."], "« The first stores will open the new checkouts in October. »", ""),
+      q("t7-06-3", "What do analysts say?", ["The investment should pay for itself within three years.", "Costs will rise sharply.", "Results are guaranteed.", "Waiting times will double."], "« will pay for itself within three years ».", "to forecast"),
+    ]),
+  makePassage("t7-07", 7, "Memo · Quarterly targets",
+    "To: Sales team\nFrom: Kevin Ross\nSubject: Quarterly targets\n\nOur sales this quarter exceeded the target by 12 percent, whereas last quarter we fell short of it. The result is mainly due to the new loyalty program.\n\nPlease submit your regional reports by close of business on Friday. In addition, team leaders must schedule a review meeting with their teams before the end of next week.",
+    [
+      q("t7-07-1", "What is indicated about this quarter's sales?", ["They were above the target.", "They were below the target.", "They matched the target exactly.", "They were not measured."], "« exceeded the target by 12 percent ».", "to exceed a target"),
+      q("t7-07-2", "What are team leaders asked to do?", ["Schedule a review meeting.", "Hire new salespeople.", "Visit new clients.", "Change the target."], "« team leaders must schedule a review meeting ».", "in addition"),
+      q("t7-07-3", "When are the regional reports due?", ["At the end of the working day on Friday.", "Next week.", "Monday morning.", "End of the quarter."], "« by close of business on Friday ».", "by close of business"),
+    ]),
+  makePassage("t7-08", 7, "Email · Request for quotation",
+    "To: Mr. Ibrahim\nFrom: Sofia Lund, Purchasing\nSubject: Request for quotation\n\nWe are looking for a subcontractor to install new shelving in our Oslo warehouse. Please send your quotation in writing by Monday, including the expected lead time and any additional expenditure.\n\nQuotations above the budget threshold of $20,000 will require approval from our director. We hope to decide by the end of the month, as the work must begin in March.",
+    [
+      q("t7-08-1", "What does Ms. Lund ask Mr. Ibrahim to do?", ["Send a written quotation.", "Visit the warehouse.", "Sign a contract.", "Start the work."], "« Please send your quotation in writing by Monday ».", "subcontractor"),
+      q("t7-08-2", "What happens if a quotation is above $20,000?", ["The director must approve it.", "It is rejected.", "It is sent to Oslo.", "The price is reduced."], "« will require approval from our director ».", "threshold"),
+      q("t7-08-3", "When must the work begin?", ["In March.", "On Monday.", "At the end of the month.", "In Oslo next year."], "« the work must begin in March ».", ""),
+    ]),
+  makePassage("t7-09", 7, "Notice · Building access",
+    "Staff notice: building access\n\nStarting Monday, all staff must use their badge to enter the building. Visitors must be registered at reception in advance.\n\nBadges that are lost or stolen must be reported immediately. Employees will be liable for the cost of a replacement unless the loss is reported within 24 hours. Contractors working on site are not exempt from these requirements.",
+    [
+      q("t7-09-1", "What are visitors required to do?", ["Be registered at reception in advance.", "Carry a badge at all times.", "Arrive with an employee.", "Leave by six o'clock."], "« Visitors must be registered at reception in advance. »", "in advance"),
+      q("t7-09-2", "When is an employee not charged for a replacement badge?", ["If the loss is reported within 24 hours.", "If the badge was stolen at work.", "If it is the first loss.", "If a manager signs the form."], "« unless the loss is reported within 24 hours ».", "unless"),
+      q("t7-09-3", "What is stated about contractors?", ["They must follow the same rules.", "They need no badge.", "They cannot enter the building.", "They pay for visitors."], "« not exempt from these requirements » = soumis aux mêmes règles.", ""),
+    ]),
+  makePassage("t7-10", 7, "Email · Annual meeting postponed",
+    "From: Events Team\nTo: All employees\nSubject: Annual meeting postponed\n\nThe annual meeting scheduled for November 8 has been postponed owing to renovation work in the main hall. The new date will be announced in the upcoming staff newsletter.\n\nIn the meantime, please do not cancel any travel arrangements: the company will reimburse any fees incurred as a result of the change. Questions should be sent to the Events Team.",
+    [
+      q("t7-10-1", "Why was the meeting postponed?", ["Renovation work is taking place.", "The director is ill.", "Too few people registered.", "The budget was cut."], "« postponed owing to renovation work in the main hall ».", "to postpone"),
+      q("t7-10-2", "How will employees learn the new date?", ["From the staff newsletter.", "By phone.", "On the notice board.", "At the next meeting."], "« announced in the upcoming staff newsletter ».", "upcoming"),
+      q("t7-10-3", "What does the company promise?", ["To reimburse fees caused by the change.", "To book new flights.", "To offer a day off.", "To pay for hotels."], "« will reimburse any fees incurred as a result of the change ».", "to reimburse"),
+    ]),
+];

@@ -1,41 +1,34 @@
-import { TOEIC_PART5, TOEIC_PASSAGES } from "../data/toeicExam";
+import {
+  FIXED_EXAM_COUNT,
+  SINGLE_PARTS,
+  TOEIC_PART_LABELS,
+  TOEIC_UNITS,
+} from "../data/toeicBank";
 
-// Temps indicatif par question (secondes), calé sur le rythme du TOEIC Reading.
-export const SECONDS_PER_QUESTION = Object.freeze({ 5: 30, 6: 45, 7: 70 });
+export { TOEIC_PART_LABELS };
 
-export const EXAM_FORMATS = Object.freeze([
-  {
-    id: "full",
-    label: "Examen blanc complet",
-    description: "Phrases à compléter, textes à trous et lecture : 30 questions.",
-    part5: 16,
-    part6: 2,
-    part7: 2,
-  },
-  {
-    id: "part5",
-    label: "Part 5 · Phrases",
-    description: "15 phrases à compléter (grammaire et vocabulaire).",
-    part5: 15,
-    part6: 0,
-    part7: 0,
-  },
-  {
-    id: "part6",
-    label: "Part 6 · Textes à trous",
-    description: "3 courts e-mails ou mémos, 12 blancs à compléter.",
-    part5: 0,
-    part6: 3,
-    part7: 0,
-  },
-  {
-    id: "part7",
-    label: "Part 7 · Compréhension",
-    description: "3 documents professionnels, 9 questions de lecture.",
-    part5: 0,
-    part6: 0,
-    part7: 3,
-  },
+// Temps indicatif par question (secondes), calé sur le rythme du TOEIC ; en écoute il inclut la lecture audio.
+export const SECONDS_PER_QUESTION = Object.freeze({ 2: 20, 3: 35, 4: 35, 5: 30, 6: 45, 7: 70 });
+
+export const PARTS = Object.freeze([2, 3, 4, 5, 6, 7]);
+export const LISTENING_PARTS = Object.freeze([2, 3, 4]);
+
+// Unités tirées par examen (6 questions de Part 2, 2 conversations, 2 exposés, 12 phrases, 2 textes, 2 documents).
+export const UNITS_PER_EXAM = Object.freeze({ 2: 6, 3: 2, 4: 2, 5: 12, 6: 2, 7: 2 });
+
+export const EXAMS = Object.freeze([
+  ...Array.from({ length: FIXED_EXAM_COUNT }, (_, index) => ({
+    id: `ex${index + 1}`,
+    number: index + 1,
+    label: `Examen ${index + 1}`,
+    kind: "fixed",
+  })),
+  { id: "mix", number: null, label: "Mix aléatoire", kind: "mix" },
+]);
+
+export const SCOPES = Object.freeze([
+  { id: "full", label: "Examen complet", parts: PARTS },
+  ...PARTS.map((part) => ({ id: `p${part}`, label: TOEIC_PART_LABELS[part], parts: [part] })),
 ]);
 
 function shuffle(items, rng) {
@@ -47,7 +40,48 @@ function shuffle(items, rng) {
   return result;
 }
 
-function prepareQuestion(question, part, passage, rng) {
+function questionsPerUnit(part) {
+  return SINGLE_PARTS.includes(part) ? 1 : TOEIC_UNITS[part][0].questions.length;
+}
+
+/** Question count and duration announced for an exam + scope (without drawing anything). */
+export function examStats(scopeId) {
+  const scope = SCOPES.find((item) => item.id === scopeId);
+  if (!scope) return { count: 0, seconds: 0 };
+
+  let count = 0;
+  let seconds = 0;
+  for (const part of scope.parts) {
+    const questions = UNITS_PER_EXAM[part] * questionsPerUnit(part);
+    count += questions;
+    seconds += questions * SECONDS_PER_QUESTION[part];
+  }
+  return { count, seconds };
+}
+
+function pickUnits(part, exam, seen, rng) {
+  const pool = TOEIC_UNITS[part];
+
+  if (exam.kind === "fixed") {
+    return shuffle(
+      pool.filter((unit) => unit.exam === exam.number),
+      rng
+    );
+  }
+
+  // Mix : on pioche d'abord dans ce qui n'a pas encore été vu.
+  const unseen = shuffle(
+    pool.filter((unit) => !seen.has(unit.id)),
+    rng
+  );
+  const alreadySeen = shuffle(
+    pool.filter((unit) => seen.has(unit.id)),
+    rng
+  );
+  return shuffle([...unseen, ...alreadySeen].slice(0, UNITS_PER_EXAM[part]), rng);
+}
+
+function prepareItem(question, part, passage, unitId, rng) {
   const choices = shuffle(
     question.choices.map((label, index) => ({
       label,
@@ -56,46 +90,66 @@ function prepareQuestion(question, part, passage, rng) {
     rng
   );
 
+  // Part 2 : la question et les 3 réponses sont lues, seules les lettres sont affichées.
+  const audio =
+    part === 2
+      ? [
+          { text: question.prompt, speaker: "M" },
+          ...choices.map((choice, index) => ({
+            text: `${String.fromCharCode(65 + index)}. ${choice.label}`,
+            speaker: "W",
+          })),
+        ]
+      : (passage?.lines ?? null);
+
   return {
     id: question.id,
     part,
+    unitId,
     passage,
     prompt: question.prompt,
     choices,
     correctAnswer: question.choices[question.answerIndex],
     explanation_fr: question.explanation_fr,
     word: question.word ?? null,
+    audio,
+    hideChoiceText: part === 2,
   };
 }
 
-export function buildExam(formatId, rng = Math.random) {
-  const format = EXAM_FORMATS.find((item) => item.id === formatId);
-  if (!format) return null;
+/**
+ * Builds an exam. `examId` is "ex1".."ex5" (fixed content, order shuffled) or "mix"
+ * (random draw, unseen units first). `scopeId` is "full" or "p2".."p7".
+ */
+export function buildExam(examId, scopeId, { seen = new Set(), rng = Math.random } = {}) {
+  const exam = EXAMS.find((item) => item.id === examId);
+  const scope = SCOPES.find((item) => item.id === scopeId);
+  if (!exam || !scope) return null;
 
   const items = [];
+  for (const part of scope.parts) {
+    for (const unit of pickUnits(part, exam, seen, rng)) {
+      if (SINGLE_PARTS.includes(part)) {
+        items.push(prepareItem(unit, part, null, unit.id, rng));
+        continue;
+      }
 
-  for (const question of shuffle(TOEIC_PART5, rng).slice(0, format.part5)) {
-    items.push(prepareQuestion(question, 5, null, rng));
-  }
-
-  for (const part of [6, 7]) {
-    const count = part === 6 ? format.part6 : format.part7;
-    const passages = shuffle(
-      TOEIC_PASSAGES.filter((passage) => passage.part === part),
-      rng
-    ).slice(0, count);
-
-    for (const passage of passages) {
-      const shown = { id: passage.id, title: passage.title, text: passage.text };
-      for (const question of passage.questions) {
-        items.push(prepareQuestion(question, part, shown, rng));
+      const passage = {
+        id: unit.id,
+        title: unit.title,
+        text: unit.text ?? null,
+        lines: unit.lines ?? null,
+      };
+      for (const question of unit.questions) {
+        items.push(prepareItem(question, part, passage, unit.id, rng));
       }
     }
   }
 
   return {
-    formatId: format.id,
-    label: format.label,
+    examId: exam.id,
+    scopeId: scope.id,
+    label: scope.id === "full" ? exam.label : `${exam.label} · ${scope.label}`,
     items: items.map((item, index) => ({ ...item, number: index + 1 })),
   };
 }
@@ -104,21 +158,8 @@ export function examDurationSeconds(items) {
   return items.reduce((sum, item) => sum + SECONDS_PER_QUESTION[item.part], 0);
 }
 
-/** Question count and duration announced for a format (without drawing questions). */
-export function formatStats(format) {
-  const perText = (part) => {
-    const passages = TOEIC_PASSAGES.filter((passage) => passage.part === part);
-    return passages.length > 0 ? passages[0].questions.length : 0;
-  };
-  const q6 = format.part6 * perText(6);
-  const q7 = format.part7 * perText(7);
-  return {
-    count: format.part5 + q6 + q7,
-    seconds:
-      format.part5 * SECONDS_PER_QUESTION[5] +
-      q6 * SECONDS_PER_QUESTION[6] +
-      q7 * SECONDS_PER_QUESTION[7],
-  };
+export function unitIdsOf(items) {
+  return [...new Set(items.map((item) => item.unitId))];
 }
 
 /** answers[i] = index of the chosen choice for items[i], or null when unanswered. */

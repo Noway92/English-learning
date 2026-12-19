@@ -1,86 +1,59 @@
 import { useMemo, useState } from "react";
-import { PackagePlus, X } from "lucide-react";
+import { CheckCircle2, PackagePlus } from "lucide-react";
 import { TOEIC_PACK, normalizePackKey } from "../data/toeicPack";
 import { useToast } from "../context/toastContext";
 import { addWords } from "../lib/vocabApi";
 import styles from "./PackImportCard.module.css";
 
-const DISMISS_KEY = "vocab_toeic_pack_dismissed_v1";
-
-function readDismissed() {
-  try {
-    return window.localStorage.getItem(DISMISS_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writeDismissed() {
-  try {
-    window.localStorage.setItem(DISMISS_KEY, "1");
-  } catch {
-    // Stockage indisponible : la carte réapparaîtra simplement à la prochaine visite.
-  }
-}
-
-function clearDismissed() {
-  try {
-    window.localStorage.removeItem(DISMISS_KEY);
-  } catch {
-    // Rien à nettoyer si le stockage est indisponible.
-  }
-}
-
-export default function PackImportCard({ words, onImported }) {
+/**
+ * Ajoute au lexique du compte connecté les mots du pack TOEIC qu'il n'a pas encore.
+ * `existingSet` : mots déjà présents (anglais, minuscules). `onWordsAdded(keys)` : clés ajoutées.
+ */
+export default function PackImportCard({ existingSet, ready = true, onWordsAdded }) {
   const toast = useToast();
-  const [dismissed, setDismissed] = useState(readDismissed);
   const [importing, setImporting] = useState(false);
 
-  const missing = useMemo(() => {
-    const owned = new Set(words.map((word) => normalizePackKey(word.english)));
-    return TOEIC_PACK.filter((entry) => !owned.has(normalizePackKey(entry.english)));
-  }, [words]);
+  const missing = useMemo(
+    () =>
+      TOEIC_PACK.filter((entry) => !existingSet.has(normalizePackKey(entry.english))),
+    [existingSet]
+  );
 
-  if (missing.length === 0) return null;
+  if (missing.length === 0 && ready) {
+    return (
+      <section className={`${styles.card} ${styles.cardDone}`} aria-label="Pack TOEIC">
+        <span className={`${styles.iconWrap} ${styles.iconDone}`} aria-hidden="true">
+          <CheckCircle2 size={22} />
+        </span>
+        <div className={styles.body}>
+          <h2 className={styles.title}>Pack TOEIC dans votre lexique</h2>
+          <p className={styles.text}>
+            Les {TOEIC_PACK.length} mots du pack sont déjà dans votre Lexique : retrouvez-les
+            dans Réviser (essayez le mode « En contexte »).
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   const handleImport = async () => {
     setImporting(true);
     try {
       const saved = await addWords(missing);
-      onImported(saved);
+      onWordsAdded(saved.map((word) => normalizePackKey(word.english)));
       toast.success(
         `${saved.length} ${saved.length > 1 ? "mots ajoutés" : "mot ajouté"} à votre lexique`
       );
     } catch (error) {
+      // Les lots déjà enregistrés restent en base : on les signale pour éviter un doublon au nouvel essai.
       if (Array.isArray(error?.partial) && error.partial.length > 0) {
-        onImported(error.partial);
+        onWordsAdded(error.partial.map((word) => normalizePackKey(word.english)));
       }
       toast.error("Import impossible pour le moment. Réessayez.");
     } finally {
       setImporting(false);
     }
   };
-
-  const handleDismiss = () => {
-    writeDismissed();
-    setDismissed(true);
-  };
-
-  if (dismissed) {
-    return (
-      <button
-        type="button"
-        className={styles.restoreButton}
-        onClick={() => {
-          clearDismissed();
-          setDismissed(false);
-        }}
-      >
-        <PackagePlus size={16} aria-hidden="true" />
-        <span>Afficher le pack TOEIC ({missing.length} mots)</span>
-      </button>
-    );
-  }
 
   return (
     <section className={styles.card} aria-labelledby="toeic-pack-title">
@@ -93,31 +66,29 @@ export default function PackImportCard({ words, onImported }) {
           Pack TOEIC · {TOEIC_PACK.length} mots
         </h2>
         <p className={styles.text}>
-          Connecteurs, structures, verbes business, noms et adjectifs du cheat sheet
-          TOEIC Reading, chacun avec une phrase d&apos;exemple et une note. Seuls les mots
-          absents de votre lexique sont ajoutés ({missing.length}).
+          Connecteurs, structures, verbes business, noms et adjectifs du cheat sheet,
+          chacun avec une phrase d&apos;exemple et une note. C&apos;est la base des examens
+          ci-dessous. Seuls les mots absents de votre lexique sont ajoutés ({missing.length}).
         </p>
+        {!ready && (
+          <p className={styles.text} role="status">
+            Votre lexique n&apos;a pas pu être vérifié : l&apos;ajout est désactivé pour éviter
+            les doublons. Rechargez la page pour réessayer.
+          </p>
+        )}
         <div className={styles.actions}>
           <button
             type="button"
             className={styles.importButton}
             onClick={handleImport}
-            disabled={importing}
+            disabled={importing || !ready}
           >
-            {importing ? "Import en cours…" : `Importer ${missing.length} mots`}
+            {importing
+              ? "Ajout en cours…"
+              : "Ajouter tous les mots du pack TOEIC au lexique"}
           </button>
         </div>
       </div>
-
-      <button
-        type="button"
-        className={styles.dismissButton}
-        onClick={handleDismiss}
-        disabled={importing}
-        aria-label="Masquer le pack TOEIC"
-      >
-        <X size={18} aria-hidden="true" />
-      </button>
     </section>
   );
 }

@@ -34,11 +34,11 @@ const TABS = [
     points: [
       "Votre liste personnelle : ajouter, modifier, supprimer, chercher",
       "Chaque mot peut avoir une phrase d'exemple et une note",
-      "C'est ici que se trouve le Pack TOEIC à importer",
+      "Une fois les mots du pack TOEIC ajoutés, ils apparaissent ici comme les autres",
     ],
     note: "Chaque compte a son propre lexique : personne d'autre ne voit vos mots.",
     image: "/guide/lexique.png",
-    alt: "Écran Lexique avec la carte d'import du pack TOEIC et la liste des mots",
+    alt: "Écran Lexique avec la liste des mots et leurs phrases d'exemple",
   },
   {
     to: "/revision",
@@ -73,7 +73,7 @@ const TABS = [
 const STEPS = [
   {
     title: "Remplir le Lexique",
-    text: "Importez le Pack TOEIC (un bouton dans le Lexique) ou ajoutez vos propres mots.",
+    text: "Importez le Pack TOEIC (Pratiquer > TOEIC > « Ajouter tous les mots du pack TOEIC au lexique ») ou ajoutez vos propres mots dans le Lexique.",
   },
   {
     title: "Réviser un peu chaque jour",
@@ -119,7 +119,7 @@ const WORKSHOPS = [
   },
   {
     name: "TOEIC",
-    text: "Examens blancs Reading : phrases à compléter (Part 5), textes à trous (Part 6), lecture (Part 7). Pas de correction pendant l'examen, bilan complet à la fin.",
+    text: "5 examens fixes (toujours les mêmes questions) et 1 mix aléatoire, avec écoute (Parts 2, 3, 4) et lecture (Parts 5, 6, 7). Pour chacun : l'examen complet ou une seule partie. Les mots du pack TOEIC en sont la base. Pas de correction pendant l'examen, bilan complet à la fin.",
   },
 ];
 
@@ -147,6 +147,14 @@ const FAQ = [
   {
     q: "Le Pack TOEIC écrase-t-il mes mots ?",
     a: "Non. L'import n'ajoute que les mots absents de votre Lexique. Vous pouvez ensuite modifier ou supprimer chaque mot.",
+  },
+  {
+    q: "Quelle différence entre les examens 1 à 5 et le mix aléatoire ?",
+    a: "Les examens 1 à 5 contiennent toujours les mêmes questions (seul l'ordre est mélangé) : ils servent à se comparer d'une fois sur l'autre. Le mix aléatoire tire de nouvelles questions dans toute la banque, en commençant par celles que vous n'avez pas encore vues.",
+  },
+  {
+    q: "L'écoute ne fonctionne pas, que faire ?",
+    a: "L'audio est lu par la synthèse vocale de votre téléphone ou navigateur. Vérifiez que le son n'est pas coupé et que l'accent (US ou UK) est réglé dans les Paramètres. Si votre navigateur n'a pas de synthèse vocale, le texte de l'écoute est affiché à la place.",
   },
   {
     q: "Le meilleur score TOEIC est-il enregistré ?",
@@ -275,10 +283,16 @@ export default function Guide() {
               </div>
             ))}
           </dl>
-          <Shot
-            src="/guide/toeic.png"
-            alt="Onglet TOEIC : choix entre examen blanc complet, Part 5, Part 6 et Part 7"
-          />
+          <div className={styles.shotPair}>
+            <Shot
+              src="/guide/toeic.png"
+              alt="Onglet TOEIC : ajout du pack au lexique puis cinq examens fixes et un mix aléatoire"
+            />
+            <Shot
+              src="/guide/toeic-examen.png"
+              alt="Un examen TOEIC : examen complet ou une seule partie (écoute ou lecture)"
+            />
+          </div>
         </div>
       </section>
 
